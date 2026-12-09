@@ -27,4 +27,18 @@ describe('describeError', () => {
   it('asks to reconnect when a session expired', () => {
     expect(describeError(new AuthRequiredError('youtube'))).toContain('Conectá YouTube otra vez');
   });
+
+  it('says the progress is kept when YouTube is unstable, instead of pointing at the setup', () => {
+    const message = describeError(new ApiError(409, 'SERVICE_UNAVAILABLE', 'The operation was aborted.'));
+    expect(message).toBe(
+      'YouTube rechazó el mismo pedido cuatro veces seguidas por una falla suya. El progreso quedó guardado: esperá unos minutos y tocá «Continuar donde quedó».',
+    );
+    expect(describeError(new ApiError(503, 'backendError', 'Backend Error'))).toBe(message);
+  });
+
+  it('uses voseo in the generic API message', () => {
+    expect(describeError(new ApiError(400, 'invalidValue', 'Invalid value'))).toBe(
+      'La API respondió con un error (400, invalidValue). Volvé a intentarlo; si se repite, revisá la configuración en la guía.',
+    );
+  });
 });

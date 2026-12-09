@@ -1,5 +1,6 @@
 const dayFormat = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
-const numberFormat = new Intl.NumberFormat('es');
+// Spanish skips the separator below 10.000 by default; 'always' keeps 9.600 next to 10.000 consistent.
+const numberFormat = new Intl.NumberFormat('es', { useGrouping: 'always' });
 
 export const formatNumber = (value: number) => numberFormat.format(value);
 /** Built per call so it follows the current time zone. */

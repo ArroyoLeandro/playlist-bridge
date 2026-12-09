@@ -8,7 +8,17 @@ export const YOUTUBE_API = 'https://www.googleapis.com/youtube/v3';
 const SEARCH_RESULTS = 5;
 /** Waits before retrying a transient failure (rate limits, server errors). */
 const RETRY_BACKOFF_MS = [2000, 4000, 8000];
-const TRANSIENT_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded', 'backendError', 'internalError']);
+const TRANSIENT_REASONS = new Set([
+  'rateLimitExceeded',
+  'userRateLimitExceeded',
+  'backendError',
+  'internalError',
+  // playlistItems.insert answers 409 SERVICE_UNAVAILABLE (status ABORTED) now and then in a sequence of inserts;
+  // the same request goes through when sent again.
+  'SERVICE_UNAVAILABLE',
+]);
+/** Google status names that mean "try again": the request conflicted or the backend was briefly unavailable. */
+const TRANSIENT_STATUSES = new Set(['ABORTED', 'UNAVAILABLE']);
 /** Insert failures that concern one video only: the run moves on to the next track. */
 const ITEM_LEVEL_REASONS = new Set([
   'videoNotFound',
@@ -25,7 +35,7 @@ export interface YouTubeTokens {
 }
 
 interface YouTubeErrorBody {
-  error?: { code?: number; message?: string; errors?: { reason?: string }[] };
+  error?: { code?: number; message?: string; status?: string; errors?: { reason?: string }[] };
 }
 
 interface SearchResponse {
@@ -153,7 +163,9 @@ export class YouTubeTarget implements TargetPort {
       const error = (await response.json().catch(() => ({}))) as YouTubeErrorBody;
       const reason = error.error?.errors?.[0]?.reason ?? `http${response.status}`;
       const backoff = RETRY_BACKOFF_MS[attempt];
-      if ((TRANSIENT_REASONS.has(reason) || response.status >= 500) && backoff !== undefined) {
+      const transient =
+        TRANSIENT_REASONS.has(reason) || TRANSIENT_STATUSES.has(error.error?.status ?? '') || response.status >= 500;
+      if (transient && backoff !== undefined) {
         await this.sleep(backoff);
         continue;
       }

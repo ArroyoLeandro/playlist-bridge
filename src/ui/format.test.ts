@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatCountdown, quotaMessage, todayNote } from './format';
+import { formatCountdown, formatNumber, quotaMessage, todayNote } from './format';
 
 describe('quotaMessage', () => {
   afterEach(() => {
@@ -48,5 +48,13 @@ describe('todayNote', () => {
 
   it('explains that nothing moves until the quota resets', () => {
     expect(todayNote([0, 100])).toBe('Hoy no queda cuota: la copia avanza cuando se renueve.');
+  });
+});
+
+describe('formatNumber', () => {
+  it('groups thousands in four-digit numbers too, so 9.600 reads like 10.000', () => {
+    expect(formatNumber(9600)).toBe('9.600');
+    expect(formatNumber(10000)).toBe('10.000');
+    expect(formatNumber(320)).toBe('320');
   });
 });

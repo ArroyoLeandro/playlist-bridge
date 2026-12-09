@@ -30,10 +30,15 @@ export function describeError(error: unknown): string {
         return 'La playlist de YouTube llegó al máximo de videos que permite YouTube.';
       case 'maxPlaylistExceeded':
         return 'Tu canal de YouTube llegó al máximo de playlists. Borrá alguna y volvé a intentarlo.';
+      // YouTube's own reasons for a backend failure; the adapter already retried them before giving up.
+      case 'SERVICE_UNAVAILABLE':
+      case 'backendError':
+      case 'internalError':
+        return 'YouTube rechazó el mismo pedido cuatro veces seguidas por una falla suya. El progreso quedó guardado: esperá unos minutos y tocá «Continuar donde quedó».';
       case 'youtubeSignupRequired':
         return 'Tu cuenta de Google no tiene un canal de YouTube. Creá uno en youtube.com y volvé a intentarlo.';
       default:
-        return `La API respondió con un error (${error.status}, ${error.reason}). Volvé a intentarlo; si se repite, revisa la configuración en la guía.`;
+        return `La API respondió con un error (${error.status}, ${error.reason}). Volvé a intentarlo; si se repite, revisá la configuración en la guía.`;
     }
   }
   if (error instanceof TypeError) {

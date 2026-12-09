@@ -149,6 +149,36 @@ describe('YouTubeTarget: error scope and retries', () => {
     expect(attempts).toBe(2);
   });
 
+  // Captured from a real run: YouTube aborted one insert out of a sequence and the whole copy stopped.
+  const aborted = {
+    error: {
+      code: 409,
+      message: 'The operation was aborted.',
+      errors: [{ domain: 'youtube.CoreErrorDomain', reason: 'SERVICE_UNAVAILABLE' }],
+      status: 'ABORTED',
+    },
+  };
+
+  it('retries an insert that YouTube aborted with 409 SERVICE_UNAVAILABLE', async () => {
+    let attempts = 0;
+    const { fetchFn } = fakeApi(() => (++attempts === 1 ? { status: 409, body: aborted } : { body: {} }));
+    await new YouTubeTarget(tokens, fetchFn, noWait).insert('PL9', 'v1');
+    expect(attempts).toBe(2);
+  });
+
+  it('stops the run when YouTube keeps aborting, after waiting longer each time', async () => {
+    const waits: number[] = [];
+    const { fetchFn, calls } = fakeApi(() => ({ status: 409, body: aborted }));
+    const error = await new YouTubeTarget(tokens, fetchFn, async (ms) => {
+      waits.push(ms);
+    })
+      .insert('PL9', 'v1')
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 409, reason: 'SERVICE_UNAVAILABLE', itemLevel: false });
+    expect(calls).toHaveLength(4);
+    expect(waits).toEqual([2000, 4000, 8000]);
+  });
+
   it('lists every page of the user playlists', async () => {
     const { fetchFn } = fakeApi((call) =>
       new URL(call.url).searchParams.get('pageToken') === 'n2'
