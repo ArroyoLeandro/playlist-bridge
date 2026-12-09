@@ -29,3 +29,14 @@ export function quotaMessage(resetsAt: Date, now = new Date()): string {
   const when = resetDay(resetsAt, now);
   return `Llegaste al límite diario de YouTube. Podés seguir ${when} desde las ${formatTime(resetsAt)}.`;
 }
+
+/** How much of the copy fits in today's quota, in one line next to the start button. */
+export function todayNote(tracksPerDay: number[]): string {
+  const total = tracksPerDay.reduce((sum, n) => sum + n, 0);
+  const today = tracksPerDay[0] ?? 0;
+  const later = tracksPerDay.length - 1;
+  if (today === 0) return 'Hoy no queda cuota: la copia avanza cuando se renueve.';
+  if (later === 0) return `Hoy se pasan las ${formatNumber(total)} canciones.`;
+  const rest = later === 1 ? 'el resto, mañana' : `el resto, en los próximos ${later} días`;
+  return `Hoy se pasan ${formatNumber(today)} de ${formatNumber(total)} canciones; ${rest}.`;
+}

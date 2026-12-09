@@ -62,7 +62,7 @@ export function Layout({ children, onDeleteAll }: { children: ReactNode; onDelet
       <header className="nav">
         <div className="nav-inner">
           <InternalLink to={routePath.home} className="nav-title">
-            <img src="/favicon.svg" alt="" width="24" height="24" />
+            <img src="/favicon.svg" alt="" width="28" height="28" />
             <span>Cambalache</span>
           </InternalLink>
           <nav className="nav-links" aria-label="Secciones">

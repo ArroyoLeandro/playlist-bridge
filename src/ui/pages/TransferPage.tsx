@@ -17,15 +17,15 @@ import {
   type TransferProgress,
 } from '../../core/transfer';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { QuotaSummary } from '../components/QuotaSummary';
 import { ConnectionBadge } from '../components/ConnectionBadge';
 import { CredentialsForm } from '../components/CredentialsForm';
-import { DayPlan } from '../components/DayPlan';
 import { InternalLink } from '../components/Layout';
 import { PlaylistPicker } from '../components/PlaylistPicker';
 import { Report } from '../components/Report';
 import { Stepper } from '../components/Stepper';
 import { describeError } from '../errors';
-import { formatCountdown, formatNumber, formatTime, quotaMessage, resetDay } from '../format';
+import { formatNumber, quotaMessage, todayNote } from '../format';
 import { firstStep, reachableSteps, type Step } from '../wizard';
 
 const PRIVACY_LABEL: Record<Privacy, string> = {
@@ -94,6 +94,8 @@ export function TransferPage() {
   const [job, setJob] = useState<TransferJob | null>(null);
   const [busy, setBusy] = useState<'playlists' | 'tracks' | 'ownPlaylists' | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
+  // Errors on the review step: reading the chosen playlist's songs, or listing the user's YouTube playlists.
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [ownPlaylists, setOwnPlaylists] = useState<OwnPlaylist[] | null>(null);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<TransferProgress | null>(null);
@@ -108,7 +110,9 @@ export function TransferPage() {
   const youtubeState = services?.youtubeAuth.state() ?? 'disconnected';
   const savedJobs = services?.progress.list() ?? [];
 
-  const wizard = { credentialsSaved: Boolean(services), spotifyConnected: spotifyState === 'connected', hasJob: Boolean(job) };
+  // The review step opens as soon as a playlist is picked, while its songs are still loading.
+  const reviewing = Boolean(job) || (selected !== null && (busy === 'tracks' || reviewError !== null));
+  const wizard = { credentialsSaved: Boolean(services), spotifyConnected: spotifyState === 'connected', hasJob: reviewing };
   const reachable = reachableSteps(wizard);
   const [requestedStep, setRequestedStep] = useState<Step>(() => firstStep(wizard));
   // A step can stop being reachable (a session expires, a playlist is forgotten): fall back to the last open one.
@@ -168,7 +172,7 @@ export function TransferPage() {
     setSelected(playlist);
     setOutcome(null);
     setProgress(null);
-    setPickError(null);
+    setReviewError(null);
     setOwnPlaylists(null);
     const saved = services.progress.load(playlist.id);
     if (saved) {
@@ -179,14 +183,14 @@ export function TransferPage() {
     }
     setJob(null);
     setBusy('tracks');
+    openStep(4);
     try {
       const { tracks, skipped } = await services.spotify.listTracks(playlist.id);
       // The user may have picked another playlist while this one loaded.
       if (request !== selectionRef.current) return;
       setJob(createJob(playlist, tracks, skipped, { title: playlist.name, privacy: 'private' }));
-      openStep(4);
     } catch (error) {
-      if (request === selectionRef.current) setPickError(describeError(error));
+      if (request === selectionRef.current) setReviewError(describeError(error));
     } finally {
       if (request === selectionRef.current) setBusy(null);
     }
@@ -200,14 +204,15 @@ export function TransferPage() {
     setOutcome(null);
     setProgress(null);
     setOwnPlaylists(null);
-    setPickError(null);
+    setReviewError(null);
     openStep(4);
   }
 
   async function loadOwnPlaylists() {
     if (!services) return;
+    setReviewError(null);
     if (!services.quota.canAfford('listItems')) {
-      setPickError(quotaMessage(services.quota.nextReset()));
+      setReviewError(quotaMessage(services.quota.nextReset()));
       return;
     }
     setBusy('ownPlaylists');
@@ -219,9 +224,9 @@ export function TransferPage() {
     } catch (error) {
       if (error instanceof QuotaExceededError) {
         services.quota.markExhausted(error.bucket);
-        setPickError(quotaMessage(services.quota.nextReset()));
+        setReviewError(quotaMessage(services.quota.nextReset()));
       } else {
-        setPickError(describeError(error));
+        setReviewError(describeError(error));
       }
     } finally {
       setBusy(null);
@@ -286,6 +291,8 @@ export function TransferPage() {
   const started = Boolean(job?.targetPlaylistId);
   const resetAt = services ? services.quota.nextReset() : null;
   const done = job ? job.tracks.length - pendingTracks.length : 0;
+  // The cover comes from the list the user picked from, so it is missing when resuming a saved copy.
+  const sourceCover = selected && (!job || selected.id === job.sourcePlaylistId) ? selected.coverUrl : null;
 
   const doneSteps: Step[] = [];
   if (services) doneSteps.push(1);
@@ -474,70 +481,120 @@ export function TransferPage() {
           </>
         )}
 
-        {step === 4 && job && plan && (
+        {step === 4 && (job || selected) && (
           <>
             <div className="panel-head">
               <h2 id="step-title" ref={headingRef} tabIndex={-1}>
                 Revisá y empezá
               </h2>
-              <p className="panel-lead">
-                Elegí cómo se llama la playlist en YouTube y mirá cuántos días de cuota necesita.
+              <p className="panel-lead" aria-live="polite">
+                {job
+                  ? 'Elegí cómo se llama la playlist en YouTube y mirá cuántos días de cuota necesita.'
+                  : reviewError
+                    ? 'No se pudieron leer las canciones de Spotify.'
+                    : `Leyendo las ${formatNumber(selected?.trackCount ?? 0)} canciones de «${selected?.name ?? ''}» en Spotify. Tarda unos segundos.`}
               </p>
             </div>
 
-            <div className="copy-layout">
-              <div className="copy-main">
-                <div className="source-card">
-                  {selected?.id === job.sourcePlaylistId && selected.coverUrl ? (
-                    <img src={selected.coverUrl} alt="" referrerPolicy="no-referrer" />
+            {reviewError && (
+              <div className="notice danger" role="alert">
+                <p>{reviewError}</p>
+                {!job && selected && (
+                  <div className="row">
+                    <button type="button" className="button small" onClick={() => selectPlaylist(selected)}>
+                      Reintentar
+                    </button>
+                    <button type="button" className="button small quiet" onClick={() => openStep(3)}>
+                      Elegir otra playlist
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="route">
+              <div className="route-end">
+                <span className="route-label">Desde Spotify</span>
+                <div className="source">
+                  {sourceCover ? (
+                    <img src={sourceCover} alt="" referrerPolicy="no-referrer" />
                   ) : (
                     <span className="cover-placeholder" aria-hidden="true" />
                   )}
                   <div>
-                    <span className="hint">Desde Spotify</span>
-                    <strong>{job.sourcePlaylistName}</strong>
+                    <strong>{job?.sourcePlaylistName ?? selected?.name}</strong>
                     <span className="hint">
-                      {formatNumber(job.tracks.length)} canciones
-                      {started && ` · ${formatNumber(done)} procesadas`}
+                      {job
+                        ? `${formatNumber(job.tracks.length)} canciones${started ? ` · ${formatNumber(done)} procesadas` : ''}`
+                        : `${formatNumber(selected?.trackCount ?? 0)} canciones`}
                     </span>
+                    {!job && busy === 'tracks' && (
+                      <span className="loading-note">
+                        <span className="spinner" aria-hidden="true" />
+                        Leyendo canciones…
+                      </span>
+                    )}
                   </div>
                 </div>
+              </div>
 
-                {started ? (
-                  <p>
-                    Se copia en tu playlist de YouTube «{job.targetTitle}» (
+              <span className="route-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </span>
+
+              <div className="route-end">
+                <span className="route-label">En YouTube</span>
+                {!job ? (
+                  <div className="target-fields" aria-hidden="true">
+                    <div>
+                      <span className="skeleton skeleton-label" />
+                      <span className="skeleton skeleton-input" />
+                    </div>
+                    <div>
+                      <span className="skeleton skeleton-label" />
+                      <span className="skeleton skeleton-input" />
+                    </div>
+                    <span className="skeleton skeleton-line" />
+                  </div>
+                ) : started ? (
+                  <div className="target-started">
+                    <strong>{job.targetTitle}</strong>
+                    <span className="hint">{PRIVACY_LABEL[job.privacy]}</span>
                     <a
                       href={`https://www.youtube.com/playlist?list=${job.targetPlaylistId}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      abrir en YouTube
+                      Abrir en YouTube
                     </a>
-                    ).
-                  </p>
+                  </div>
                 ) : (
                   <fieldset className="target-settings" disabled={running}>
-                    <label className="field">
-                      <span>Nombre de la playlist en YouTube</span>
-                      <input
-                        value={job.targetTitle}
-                        maxLength={150}
-                        onChange={(event) => setJob({ ...job, targetTitle: event.target.value })}
-                      />
-                    </label>
-                    <label className="field">
-                      <span>Privacidad</span>
-                      <select
-                        value={job.privacy}
-                        onChange={(event) => setJob({ ...job, privacy: event.target.value as Privacy })}
-                      >
-                        {(Object.keys(PRIVACY_LABEL) as Privacy[]).map((privacy) => (
-                          <option key={privacy} value={privacy}>
-                            {PRIVACY_LABEL[privacy]}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <div className="target-fields">
+                      <label className="field">
+                        <span>Nombre</span>
+                        <input
+                          value={job.targetTitle}
+                          maxLength={150}
+                          onChange={(event) => setJob({ ...job, targetTitle: event.target.value })}
+                        />
+                      </label>
+                      <label className="field">
+                        <span>Privacidad</span>
+                        <select
+                          value={job.privacy}
+                          onChange={(event) => setJob({ ...job, privacy: event.target.value as Privacy })}
+                        >
+                          {(Object.keys(PRIVACY_LABEL) as Privacy[]).map((privacy) => (
+                            <option key={privacy} value={privacy}>
+                              {PRIVACY_LABEL[privacy]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
                     <details className="existing">
                       <summary>¿Ya empezaste esta copia en otro navegador?</summary>
                       <p className="hint">
@@ -575,119 +632,83 @@ export function TransferPage() {
                     </details>
                   </fieldset>
                 )}
+              </div>
+            </div>
 
-                {youtubeState !== 'connected' && (
-                  <div className="notice">
-                    <p>
-                      {youtubeState === 'expired'
-                        ? 'La sesión de YouTube venció. Conectala otra vez para seguir.'
-                        : started
-                          ? 'Conectá YouTube para seguir la copia.'
-                          : 'Conectá YouTube para empezar la copia.'}
-                    </p>
-                    <button type="button" className="button small" onClick={connectYouTube} disabled={gisState !== 'ready'}>
-                      {youtubeButton}
-                    </button>
-                  </div>
-                )}
-                {connectError && <p className="error">{connectError}</p>}
+            {resetAt && <QuotaSummary resetAt={resetAt} needs={plan} remaining={remaining} />}
 
-                <div className="row">
-                  {running ? (
-                    <button type="button" className="button big" onClick={() => abortRef.current?.abort()}>
-                      Pausar
+            <div className="launch">
+              {youtubeState !== 'connected' && (
+                <div className="notice">
+                  <p>
+                    {youtubeState === 'expired'
+                      ? 'La sesión de YouTube venció. Conectala otra vez para seguir.'
+                      : started
+                        ? 'Conectá YouTube para seguir la copia.'
+                        : 'Conectá YouTube para empezar la copia.'}
+                  </p>
+                  <button type="button" className="button small" onClick={connectYouTube} disabled={gisState !== 'ready'}>
+                    {youtubeButton}
+                  </button>
+                </div>
+              )}
+              {connectError && <p className="error">{connectError}</p>}
+
+              <div className="row">
+                {running ? (
+                  <button type="button" className="button big" onClick={() => abortRef.current?.abort()}>
+                    Pausar
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="button primary big"
+                      onClick={() => start()}
+                      disabled={
+                        !job || youtubeState !== 'connected' || pendingTracks.length === 0 || !job.targetTitle.trim()
+                      }
+                    >
+                      {started ? 'Continuar donde quedó' : 'Pasar a YouTube'}
                     </button>
-                  ) : (
-                    <>
+                    {failedCount > 0 && (
                       <button
                         type="button"
-                        className="button primary big"
-                        onClick={() => start()}
-                        disabled={youtubeState !== 'connected' || pendingTracks.length === 0 || !job.targetTitle.trim()}
+                        className="button big"
+                        onClick={() => start({ retryFailed: true })}
+                        disabled={youtubeState !== 'connected'}
                       >
-                        {started ? 'Continuar donde quedó' : 'Pasar a YouTube'}
+                        Reintentar las que fallaron ({failedCount})
                       </button>
-                      {failedCount > 0 && (
-                        <button
-                          type="button"
-                          className="button big"
-                          onClick={() => start({ retryFailed: true })}
-                          disabled={youtubeState !== 'connected'}
-                        >
-                          Reintentar las que fallaron ({failedCount})
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
-
-                {progress && (
-                  <div className="progress" role="status" aria-live="polite">
-                    <progress max={progress.total} value={progress.done} />
-                    <p>
-                      {formatNumber(progress.done)} de {formatNumber(progress.total)}
-                      {running && progress.current && (
-                        <>
-                          {' '}
-                          · ahora: <strong>{progress.current.artists[0]} – {progress.current.title}</strong>
-                        </>
-                      )}
-                    </p>
-                  </div>
-                )}
-
-                {outcome && (
-                  <p className={outcome.status === 'completed' ? 'notice success' : 'notice'} role="alert">
-                    {outcomeMessage(outcome)}
-                  </p>
+                    )}
+                    {plan && pendingTracks.length > 0 && <p className="hint launch-note">{todayNote(plan.tracksPerDay)}</p>}
+                  </>
                 )}
               </div>
 
-              <aside className="quota-card" aria-labelledby="quota-title">
-                <h3 id="quota-title">Cuota de YouTube</h3>
-                {resetAt && (
-                  <div className="reset-clock" role="timer">
-                    <span className="reset-label">Se renueva en</span>
-                    <strong>{formatCountdown(resetAt.getTime() - Date.now())}</strong>
-                    <span className="reset-label">
-                      {resetDay(resetAt)} a las {formatTime(resetAt)}, hora de tu zona
-                    </span>
-                  </div>
-                )}
-                <p className="figures-caption">Esta playlist necesita</p>
-                <dl className="figures">
-                  <div>
-                    <dt>Búsquedas</dt>
-                    <dd>
-                      {formatNumber(plan.searchesRequired)}
-                      <small>quedan {formatNumber(remaining.search)} hoy</small>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Unidades</dt>
-                    <dd>
-                      {formatNumber(plan.unitsRequired)}
-                      <small>quedan {formatNumber(remaining.units)} hoy</small>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Días</dt>
-                    <dd>
-                      {formatNumber(plan.tracksPerDay.length)}
-                      <small>{plan.tracksPerDay.length === 1 ? 'hoy mismo' : 'retomás cada día'}</small>
-                    </dd>
-                  </div>
-                </dl>
-                <DayPlan tracksPerDay={plan.tracksPerDay} />
-                <p className="hint">
-                  YouTube da 100 búsquedas y 10.000 unidades por día; agregar un video cuesta 50. Todo se renueva a la
-                  medianoche del Pacífico. La cuenta es de este navegador: si usaste tu proyecto de Google desde otro
-                  lado, YouTube puede cortar antes.
+              {progress && (
+                <div className="progress" role="status" aria-live="polite">
+                  <progress max={progress.total} value={progress.done} />
+                  <p>
+                    {formatNumber(progress.done)} de {formatNumber(progress.total)}
+                    {running && progress.current && (
+                      <>
+                        {' '}
+                        · ahora: <strong>{progress.current.artists[0]} – {progress.current.title}</strong>
+                      </>
+                    )}
+                  </p>
+                </div>
+              )}
+
+              {outcome && (
+                <p className={outcome.status === 'completed' ? 'notice success' : 'notice'} role="alert">
+                  {outcomeMessage(outcome)}
                 </p>
-              </aside>
+              )}
             </div>
 
-            {started && <Report job={job} />}
+            {job && started && <Report job={job} />}
 
             <div className="panel-actions">
               <button type="button" className="button quiet" onClick={() => openStep(3)} disabled={running}>

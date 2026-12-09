@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatCountdown, quotaMessage } from './format';
+import { formatCountdown, quotaMessage, todayNote } from './format';
 
 describe('quotaMessage', () => {
   afterEach(() => {
@@ -33,5 +33,20 @@ describe('formatCountdown', () => {
     expect(formatCountdown(5 * 60 * MIN + 11 * MIN + 30_000)).toBe('5 h 12 min');
     expect(formatCountdown(20_000)).toBe('1 min');
     expect(formatCountdown(0)).toBe('menos de 1 min');
+  });
+});
+
+describe('todayNote', () => {
+  it('says the whole copy fits today', () => {
+    expect(todayNote([42])).toBe('Hoy se pasan las 42 canciones.');
+  });
+
+  it('says what is left for tomorrow, then for the following days', () => {
+    expect(todayNote([100, 20])).toBe('Hoy se pasan 100 de 120 canciones; el resto, mañana.');
+    expect(todayNote([100, 100, 100, 20])).toBe('Hoy se pasan 100 de 320 canciones; el resto, en los próximos 3 días.');
+  });
+
+  it('explains that nothing moves until the quota resets', () => {
+    expect(todayNote([0, 100])).toBe('Hoy no queda cuota: la copia avanza cuando se renueve.');
   });
 });
