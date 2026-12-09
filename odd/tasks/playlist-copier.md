@@ -13,13 +13,13 @@ Project name `playlist-bridge`, license MIT (owner confirmed 2026-12-09, L2).
 - **S4 No third-party scripts** "except Google Identity Services (`https://accounts.google.com/gsi/client`). No analytics, no trackers, no external fonts or CDNs."
 - **S5 CSP** in `vercel.json`: "`connect-src` limited to the Spotify and Google endpoints the app calls; `script-src` limited to `'self'` and the GIS script."
 - **S6 Open source.** Header link "Código abierto · Ver en GitHub" to the repo.
-- **S7 Spotify.** PKCE, no secret; Redirect URI exact match `https://<domain>/callback`; on `429` wait `Retry-After` and retry automatically; "Show the user a clear message for any playlist the API refuses." Endpoints/scopes per the Feb 2026 migration guide (verified in Log).
-- **S8 YouTube.** GIS token client, scope `https://www.googleapis.com/auth/youtube`; 10,000 units/day, reset midnight Pacific; costs search 100, playlistItems.insert 50, playlists.insert 50, playlistItems.list 1. "Track it locally and treat a `403` with reason `quotaExceeded` as the source of truth."
+- **S7 Spotify.** PKCE, no secret; Redirect URI exact match `https://<domain>/callback`; on `429` wait `Retry-After` and retry automatically; "Show the user a clear message for any playlist the API refuses." Verified (L4): `GET /v1/me/playlists`, `GET /v1/playlists/{id}/items` (read `items ?? tracks`, `item ?? track`), scopes `playlist-read-private playlist-read-collaborative`; items readable only for the user's own playlists (others: 403, Spotify-owned: 404); `429` with reason `QUOTA_EXCEEDED` is not retried; loopback dev URI `http://127.0.0.1:5173/callback` (`localhost` is rejected).
+- **S8 YouTube.** GIS token client, scope `https://www.googleapis.com/auth/youtube`; reset midnight Pacific. "Track it locally and treat a `403` with reason `quotaExceeded` as the source of truth." Verified (L4) quota model: `search.list` has its own bucket of 100 calls/day (1 per call); everything else shares 10,000 units/day: playlistItems.insert 50, playlists.insert 50, playlistItems.list 1. The tracker keeps both buckets.
 - **S9 Setup guide page** with Spotify and Google steps, screenshot placeholders, "the exact values to paste (origin, redirect URI) generated from `window.location`, with copy buttons", explains the "unverified app" warning.
 - **S10 Credentials form**: two inputs, validated for format, saved to `localStorage`.
 - **S11 Connect** Spotify / YouTube buttons, "each showing connected/expired state".
 - **S12 Pick a playlist**: name, track count, cover.
-- **S13 Preview**: "track count, units required, estimated days at 10,000/day, units left today on this device, and the YouTube playlist name (default: same as Spotify) and privacy (default: private)."
+- **S13 Preview**: "track count, units required, estimated days at 10,000/day, units left today on this device, and the YouTube playlist name (default: same as Spotify) and privacy (default: private)." Adjusted for L4: show units and searches required, estimated days from both daily limits, and units and searches left today.
 - **S14 Transfer**: create playlist once and store its ID; per track search `"<artist> - <title>"` with `type=video`, insert best match. Matching: "prefer results whose channel ends in "- Topic" or whose title contains "official audio" / "official video"; penalize "live", "cover", "karaoke", "remix", "sped up" unless the Spotify title contains the same word. Mark each match as confident or "to review"." Live progress: current track, done / total, units spent today.
 - **S15 Quota exhausted**: stop cleanly, save progress, message "Llegaste al límite diario de YouTube. Podés seguir mañana desde las HH:MM." (reset converted to local time).
 - **S16 Resume**: next pending track; "Never insert the same track twice. Cache search results so a resumed run does not pay for the same search again. If local state is lost, reconcile against the YouTube playlist with `playlistItems.list` (1 unit per page)."
@@ -37,8 +37,8 @@ Test seams (from S19/S20): `scoreCandidates` (match), `QuotaTracker` (quota), `f
 
 | ID | Specs | Route | Status | Evidence |
 |----|-------|-------|--------|----------|
-| T1 Scaffold Vite/React/TS/Vitest, LICENSE | S19, S21 | inline | pending | |
-| T2 Match scoring | S14, S20 | inline | pending | |
+| T1 Scaffold Vite/React/TS/Vitest, LICENSE | S19, S21 | inline | done | a7b5bf1; `npm run build` OK |
+| T2 Match scoring | S14, S20 | inline | done | RED: module missing, then 8 failing rule tests; GREEN 15/15. Confidence tests passed on first run (implemented in the penalty cycle). |
 | T3 Quota tracker + Pacific reset | S8, S15, S20 | inline | pending | |
 | T4 HTTP retry (Retry-After) + YouTube error mapping | S7, S8, S20 | inline | pending | |
 | T5 Transfer engine (resume, no dupes, cache, quota stop, reconcile) | S14-S16, S20 | inline | pending | |
@@ -146,4 +146,6 @@ Route evidence: no Writer trigger reason (units are sequential and share the dom
 
 - **L2** (2026-12-09) Owner asked to reply in Spanish always. Owner confirmed name `playlist-bridge` + MIT ("si").
 - **L3** Platform-fact research launched (read-only agent) before adapter work; core tasks T2-T5 don't depend on it.
-- Next: T1 scaffold.
+- **L4** (2026-12-09) Research (read-only agent, sources in agent report; parent spot-checked the YouTube quota page): YouTube `search.list` moved to its own bucket on 2026-06-01: "100 `search.list` calls, 100 `videos.insert` calls, and 10,000 units per day combined for all other endpoints", "Each call costs 1 quota". Practical limit ≈ 100 tracks/day (search) and 199 inserts/day (units); 320 tracks ≈ 4 days. Spotify: Dev Mode renamed "Personal" tier (2026-12-08); owner + 5 other users; non-allowlisted users get 403 "Check settings on https://developer.spotify.com/dashboard, the user may not be registered."; Dev apps read items only from the user's own playlists; per-developer quota returns `429` reason `QUOTA_EXCEEDED` (no auto-retry); `Retry-After` may not be readable via CORS, so fall back to 1 s. GIS CSP per docs: script `https://accounts.google.com/gsi/client`, connect/frame `https://accounts.google.com/gsi/`, style `https://accounts.google.com/gsi/style`. YouTube host: `https://www.googleapis.com` / `https://youtube.googleapis.com`.
+- **L5** Assumption: "official music video" also counts as "official video" in match scoring.
+- Next: T3 quota tracker with two buckets.
