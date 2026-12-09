@@ -28,6 +28,9 @@ import { describeError } from '../errors';
 import { formatNumber, quotaMessage, todayNote } from '../format';
 import { firstStep, reachableSteps, type Step } from '../wizard';
 
+/** A run of a day's quota takes a few minutes; renewing below this margin keeps it from losing the session halfway. */
+const RENEW_BEFORE_MS = 15 * 60_000;
+
 const PRIVACY_LABEL: Record<Privacy, string> = {
   private: 'Privada (solo vos)',
   unlisted: 'No listada (quien tenga el enlace)',
@@ -134,11 +137,13 @@ export function TransferPage() {
     window.location.assign(await services.spotifyAuth.authorizeUrl());
   }
 
-  async function connectYouTube() {
-    if (!services) return;
+  /** Opens Google's window; call it straight from a click, before any await, or the browser blocks it. */
+  async function connectYouTube(): Promise<boolean> {
+    if (!services) return false;
     setConnectError(null);
     try {
       await services.youtubeAuth.connect();
+      return true;
     } catch (error) {
       const type = error instanceof Error ? error.message : '';
       setConnectError(
@@ -148,8 +153,10 @@ export function TransferPage() {
             ? 'Se cerró la ventana de Google antes de terminar.'
             : 'Google no entregó el permiso. Revisá que tu cuenta esté como usuario de prueba y que este origen esté autorizado (ver la guía).',
       );
+      return false;
+    } finally {
+      refresh();
     }
-    refresh();
   }
 
   async function loadPlaylists() {
@@ -237,6 +244,8 @@ export function TransferPage() {
   async function start(options: { retryFailed?: boolean } = {}) {
     const jobToRun = job;
     if (!services || !jobToRun) return;
+    // Google gives no refresh token: renew inside this click when the session would end during the run.
+    if (services.youtubeAuth.expiresWithin(RENEW_BEFORE_MS) && !(await connectYouTube())) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true);
@@ -263,6 +272,13 @@ export function TransferPage() {
       setRunning(false);
       refresh();
     }
+  }
+
+  const expiredMidCopy = outcome?.status === 'authRequired' && outcome.platform === 'youtube';
+  /** After the session ran out mid-copy, connecting again picks the copy up where it stopped. */
+  async function reconnect() {
+    const resume = expiredMidCopy;
+    if ((await connectYouTube()) && resume) await start();
   }
 
   const [forgetting, setForgetting] = useState<TransferJob | null>(null);
@@ -641,13 +657,15 @@ export function TransferPage() {
               {youtubeState !== 'connected' && (
                 <div className="notice">
                   <p>
-                    {youtubeState === 'expired'
+                    {expiredMidCopy
+                      ? 'La sesión de YouTube venció a mitad de la copia (dura una hora). Conectala otra vez y la copia sigue sola desde donde quedó.'
+                      : youtubeState === 'expired'
                       ? 'La sesión de YouTube venció. Conectala otra vez para seguir.'
                       : started
                         ? 'Conectá YouTube para seguir la copia.'
                         : 'Conectá YouTube para empezar la copia.'}
                   </p>
-                  <button type="button" className="button small" onClick={connectYouTube} disabled={gisState !== 'ready'}>
+                  <button type="button" className="button small" onClick={reconnect} disabled={gisState !== 'ready'}>
                     {youtubeButton}
                   </button>
                 </div>
@@ -701,7 +719,7 @@ export function TransferPage() {
                 </div>
               )}
 
-              {outcome && (
+              {outcome && !(expiredMidCopy && youtubeState !== 'connected') && (
                 <p className={outcome.status === 'completed' ? 'notice success' : 'notice'} role="alert">
                   {outcomeMessage(outcome)}
                 </p>

@@ -48,4 +48,17 @@ describe('YouTubeAuth', () => {
     await expect(auth.connect()).rejects.toThrow('access_denied');
     expect(auth.state()).toBe('disconnected');
   });
+
+  it('says the token should be renewed when it expires within the given window', async () => {
+    let now = 0;
+    const auth = new YouTubeAuth('id', createMemoryStore(), () => now);
+    expect(auth.expiresWithin(15 * 60_000)).toBe(true);
+
+    auth.prepare(fakeGis({ access_token: 'YT', expires_in: 3600 }).gis);
+    await auth.connect();
+    expect(auth.expiresWithin(15 * 60_000)).toBe(false);
+
+    now = 46 * 60_000;
+    expect(auth.expiresWithin(15 * 60_000)).toBe(true);
+  });
 });

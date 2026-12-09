@@ -105,6 +105,12 @@ export class YouTubeAuth {
     return token.expiresAt - EXPIRY_MARGIN_MS > this.now() ? 'connected' : 'expired';
   }
 
+  /** True when there is no token or it ends within `ms`: a run that starts now could lose it halfway. */
+  expiresWithin(ms: number): boolean {
+    const token = this.tokens.read();
+    return !token || token.expiresAt - ms <= this.now();
+  }
+
   accessToken(): string {
     const token = this.tokens.read();
     if (!token || token.expiresAt - EXPIRY_MARGIN_MS <= this.now()) throw new AuthRequiredError('youtube');
