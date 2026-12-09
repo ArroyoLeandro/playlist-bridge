@@ -44,7 +44,7 @@ export type TransferResult =
 export type TransferOutcome = { job: TransferJob } & TransferResult;
 
 /** YouTube's answer when the video is already there: the goal is met. */
-const ALREADY_IN_PLAYLIST = 'videoAlreadyInPlaylist';
+export const ALREADY_IN_PLAYLIST = 'videoAlreadyInPlaylist';
 
 const FINISHED: ReadonlySet<TrackProgress['status']> = new Set(['inserted', 'notFound', 'failed']);
 
@@ -87,8 +87,29 @@ export function retryFailed(job: TransferJob): TransferJob {
 }
 
 /** Signals that the run must stop; carries the outcome to return. */
-class Halt {
+export class Halt {
   constructor(readonly outcome: TransferResult) {}
+}
+
+/**
+ * Runs one billable call: checks the local count first, then trusts the API's answer.
+ * Errors about one item pass through; anything else becomes a Halt with the outcome to show.
+ */
+export async function billable<T>(quota: QuotaTracker, operation: QuotaOperation, run: () => Promise<T>): Promise<T> {
+  if (!quota.canAfford(operation)) throw new Halt({ status: 'quotaExhausted', resetsAt: quota.nextReset() });
+  quota.spend(operation);
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof QuotaExceededError) {
+      quota.markExhausted(error.bucket);
+      throw new Halt({ status: 'quotaExhausted', resetsAt: quota.nextReset() });
+    }
+    if (error instanceof AuthRequiredError) throw new Halt({ status: 'authRequired', platform: error.platform });
+    if (error instanceof ApiError && (error.itemLevel || error.reason === ALREADY_IN_PLAYLIST)) throw error;
+    // Configuration, server or network trouble: every other call would fail the same way.
+    throw new Halt({ status: 'error', error });
+  }
 }
 
 /**
@@ -114,23 +135,7 @@ export async function runTransfer(requested: TransferJob, deps: TransferDeps): P
   const report = (current?: Track) =>
     onProgress?.({ done: job.tracks.filter(isFinished).length, total: job.tracks.length, current });
 
-  /** Runs one billable call: checks the local count first, then trusts the API's answer. */
-  async function call<T>(operation: QuotaOperation, run: () => Promise<T>): Promise<T> {
-    if (!quota.canAfford(operation)) throw new Halt({ status: 'quotaExhausted', resetsAt: quota.nextReset() });
-    quota.spend(operation);
-    try {
-      return await run();
-    } catch (error) {
-      if (error instanceof QuotaExceededError) {
-        quota.markExhausted(error.bucket);
-        throw new Halt({ status: 'quotaExhausted', resetsAt: quota.nextReset() });
-      }
-      if (error instanceof AuthRequiredError) throw new Halt({ status: 'authRequired', platform: error.platform });
-      if (error instanceof ApiError && (error.itemLevel || error.reason === ALREADY_IN_PLAYLIST)) throw error;
-      // Configuration, server or network trouble: every other track would fail the same way.
-      throw new Halt({ status: 'error', error });
-    }
-  }
+  const call = <T,>(operation: QuotaOperation, run: () => Promise<T>) => billable(quota, operation, run);
 
   /** Search results for a track: from the cache, or a paid search. Null when the search bucket is spent. */
   async function candidatesFor(track: Track): Promise<VideoCandidate[] | null> {

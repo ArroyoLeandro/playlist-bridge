@@ -22,7 +22,8 @@ function fakeApi(handler: (call: Call) => { status?: number; body: unknown }) {
     };
     calls.push(call);
     const { status = 200, body } = handler(call);
-    return new Response(JSON.stringify(body), { status });
+    // A 204 (what YouTube answers to a delete) cannot carry a body.
+    return new Response(status === 204 ? null : JSON.stringify(body), { status });
   };
   return { fetchFn, calls };
 }
@@ -75,20 +76,28 @@ describe('YouTubeTarget', () => {
   it('reads every page of playlist items and counts the pages', async () => {
     const { fetchFn } = fakeApi((call) =>
       new URL(call.url).searchParams.get('pageToken') === 'p2'
-        ? { body: { items: [{ snippet: { title: 'B', videoOwnerChannelTitle: 'X', resourceId: { videoId: 'vB' } } }] } }
+        ? { body: { items: [{ id: 'iB', snippet: { title: 'B', videoOwnerChannelTitle: 'X', resourceId: { videoId: 'vB' } } }] } }
         : {
             body: {
               nextPageToken: 'p2',
-              items: [{ snippet: { title: 'A', videoOwnerChannelTitle: 'X - Topic', resourceId: { videoId: 'vA' } } }],
+              items: [{ id: 'iA', snippet: { title: 'A', videoOwnerChannelTitle: 'X - Topic', resourceId: { videoId: 'vA' } } }],
             },
           },
     );
     const listing = await new YouTubeTarget(tokens, fetchFn, noWait).listItems('PL9');
     expect(listing.pages).toBe(2);
     expect(listing.videos).toEqual([
-      { videoId: 'vA', title: 'A', channelTitle: 'X - Topic' },
-      { videoId: 'vB', title: 'B', channelTitle: 'X' },
+      { videoId: 'vA', title: 'A', channelTitle: 'X - Topic', itemId: 'iA' },
+      { videoId: 'vB', title: 'B', channelTitle: 'X', itemId: 'iB' },
     ]);
+  });
+
+  it('removes a playlist item by its id', async () => {
+    const { fetchFn, calls } = fakeApi(() => ({ status: 204, body: null }));
+    await new YouTubeTarget(tokens, fetchFn, noWait).deleteItem('iA');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.method).toBe('DELETE');
+    expect(calls[0]?.url).toBe(`${API}/playlistItems?id=iA`);
   });
 
   it('maps 403 quotaExceeded on search to the search bucket', async () => {

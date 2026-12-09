@@ -9,13 +9,14 @@ export type QuotaBucket = 'search' | 'units';
 
 export const DAILY_LIMITS: Record<QuotaBucket, number> = { search: 100, units: 10_000 };
 
-export type QuotaOperation = 'search' | 'insertItem' | 'createPlaylist' | 'listItems';
+export type QuotaOperation = 'search' | 'insertItem' | 'createPlaylist' | 'listItems' | 'deleteItem';
 
 export const OPERATION_COST: Record<QuotaOperation, { bucket: QuotaBucket; amount: number }> = {
   search: { bucket: 'search', amount: 1 },
   insertItem: { bucket: 'units', amount: 50 },
   createPlaylist: { bucket: 'units', amount: 50 },
   listItems: { bucket: 'units', amount: 1 },
+  deleteItem: { bucket: 'units', amount: 50 },
 };
 
 const STORAGE_KEY = 'pb.quota';

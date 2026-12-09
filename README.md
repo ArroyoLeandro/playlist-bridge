@@ -11,7 +11,7 @@ The interface is in Rioplatense Spanish (voseo).
 3. For each track the site searches YouTube for `<artist> - <title>`, picks the most likely video and adds it to a new YouTube playlist.
 4. When YouTube's daily quota runs out, the site saves its progress and tells you when you can continue. The next day it picks up at the next pending track.
 
-Matching prefers auto-generated `- Topic` channels and titles with "official audio" or "official video". It penalizes live, cover, karaoke, remix and sped-up versions unless the Spotify title has the same word. Uncertain matches, tracks not found and failed inserts end up in a report you can export as CSV.
+Matching prefers auto-generated `- Topic` channels and titles with "official audio" or "official video". It penalizes live, cover, karaoke, remix and sped-up versions unless the Spotify title has the same word. Uncertain matches, tracks not found and failed inserts end up in a report you can export as CSV. In the report you can approve uncertain matches (one by one or several at once, at no quota cost) or paste the right YouTube link for any row: it is inserted for 50 units, and for an uncertain match the previous video is removed from the playlist (about 51 more units).
 
 ## Why you bring your own credentials
 

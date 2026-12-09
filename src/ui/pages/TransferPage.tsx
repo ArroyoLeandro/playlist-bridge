@@ -4,10 +4,12 @@ import { loadGis } from '../../adapters/youtube/auth';
 import type { OwnPlaylist } from '../../adapters/youtube/target';
 import { routePath } from '../../app/router';
 import { createServices, credentialsStore, type Services } from '../../app/services';
-import { QuotaExceededError } from '../../core/errors';
+import { ApiError, QuotaExceededError } from '../../core/errors';
 import { estimateTransfer } from '../../core/estimate';
 import type { Privacy, SourcePlaylist, TransferJob } from '../../core/model';
 import { DAILY_LIMITS } from '../../core/quota';
+import { failureReason, type ReportRow } from '../../core/report';
+import { approveMatches, type ReviewResult, type ReviewStop, useVideo } from '../../core/review';
 import {
   createJob,
   isFinished,
@@ -22,11 +24,52 @@ import { ConnectionBadge } from '../components/ConnectionBadge';
 import { CredentialsForm } from '../components/CredentialsForm';
 import { InternalLink } from '../components/Layout';
 import { PlaylistPicker } from '../components/PlaylistPicker';
-import { Report } from '../components/Report';
+import { Report, type ReviewFeedback } from '../components/Report';
 import { Stepper } from '../components/Stepper';
 import { describeError } from '../errors';
 import { formatNumber, quotaMessage, todayNote } from '../format';
 import { firstStep, reachableSteps, type Step } from '../wizard';
+
+/** Why the previous video could not be taken out, in a few words for the middle of a sentence. */
+function stopReason(stop: ReviewStop): string {
+  if (stop.status === 'quotaExhausted') return 'no quedaba cuota';
+  if (stop.status === 'authRequired') return 'venció la sesión de YouTube';
+  return 'YouTube devolvió un error';
+}
+
+/** The message after "Usar otro video", for the song in `row`. */
+function reviewFeedback(result: ReviewResult, row: ReportRow): ReviewFeedback {
+  switch (result.status) {
+    case 'done':
+      if (result.oldVideoLeft) {
+        return {
+          tone: 'info',
+          text: `«${row.title}» ya tiene el video nuevo, pero el anterior quedó en la playlist porque ${stopReason(result.oldVideoLeft)}. Podés sacarlo a mano en YouTube.`,
+        };
+      }
+      return {
+        tone: 'success',
+        text:
+          row.kind === 'review'
+            ? `Listo: «${row.title}» ahora usa el video que elegiste.`
+            : `Listo: «${row.title}» se agregó a la playlist.`,
+      };
+    case 'quotaExhausted':
+      return { tone: 'danger', text: quotaMessage(result.resetsAt) };
+    case 'authRequired':
+      return { tone: 'danger', text: 'La sesión de YouTube venció. Conectala otra vez con el botón de arriba y volvé a intentarlo.' };
+    case 'busy':
+      return { tone: 'danger', text: 'La copia de esta playlist está en marcha. Esperá a que termine y volvé a intentarlo.' };
+    case 'error':
+      return {
+        tone: 'danger',
+        text:
+          result.error instanceof ApiError && result.error.itemLevel
+            ? `${failureReason(result.error.reason)}. Probá con otro link.`
+            : describeError(result.error),
+      };
+  }
+}
 
 /** A run of a day's quota takes a few minutes; renewing below this margin keeps it from losing the session halfway. */
 const RENEW_BEFORE_MS = 15 * 60_000;
@@ -279,6 +322,43 @@ export function TransferPage() {
   async function reconnect() {
     const resume = expiredMidCopy;
     if ((await connectYouTube()) && resume) await start();
+  }
+
+  /** Approves "Revisar" rows on the saved copy of the job; the run lock keeps another tab's copy from overwriting it. */
+  function approveReview(trackIds: string[]): ReviewFeedback {
+    if (!services || !job) return { tone: 'danger', text: 'No hay una copia abierta.' };
+    const lock = services.lockFor(job.sourcePlaylistId, tabId);
+    if (!lock.acquire()) {
+      return { tone: 'danger', text: 'La copia de esta playlist está en marcha. Esperá a que termine y volvé a intentarlo.' };
+    }
+    try {
+      const updated = approveMatches(services.progress.load(job.sourcePlaylistId) ?? job, trackIds);
+      services.progress.save(updated);
+      setJob(updated);
+    } finally {
+      lock.release();
+    }
+    return {
+      tone: 'success',
+      text: trackIds.length === 1 ? 'Listo: la canción quedó aprobada.' : `Listo: ${trackIds.length} canciones quedaron aprobadas.`,
+    };
+  }
+
+  /** "Usar otro video": runs from the form's submit, so a renewal popup still counts as part of the click. */
+  async function replaceVideo(row: ReportRow, videoId: string): Promise<ReviewFeedback> {
+    if (!services || !job) return { tone: 'danger', text: 'No hay una copia abierta.' };
+    if (services.youtubeAuth.expiresWithin(2 * 60_000) && !(await connectYouTube())) {
+      return { tone: 'danger', text: 'Hace falta conectar YouTube para agregar el video.' };
+    }
+    const result = await useVideo(job, row.trackId, videoId, {
+      target: services.youtube,
+      quota: services.quota,
+      progress: services.progress,
+      lock: services.lockFor(job.sourcePlaylistId, tabId),
+    });
+    setJob({ ...result.job });
+    refresh();
+    return reviewFeedback(result, row);
   }
 
   const [forgetting, setForgetting] = useState<TransferJob | null>(null);
@@ -726,7 +806,9 @@ export function TransferPage() {
               )}
             </div>
 
-            {job && started && <Report job={job} />}
+            {job && started && (
+              <Report job={job} disabled={running} onApprove={approveReview} onUseVideo={replaceVideo} />
+            )}
 
             <div className="panel-actions">
               <button type="button" className="button quiet" onClick={() => openStep(3)} disabled={running}>

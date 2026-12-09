@@ -33,6 +33,8 @@ export interface TargetPort {
   insert(playlistId: string, videoId: string): Promise<void>;
   /** All videos in the playlist, plus how many pages (requests) that took. */
   listItems(playlistId: string): Promise<{ videos: PlaylistVideo[]; pages: number }>;
+  /** Removes one entry from a playlist, by its playlist item id. */
+  deleteItem(itemId: string): Promise<void>;
 }
 
 /** Saves transfer progress so a run can resume after a reload or the next day. */

@@ -13,7 +13,8 @@ export interface VideoCandidate {
   channelTitle: string;
 }
 
-export type MatchConfidence = 'confident' | 'review';
+/** 'confirmed': the user approved the video or pasted it, so the report no longer lists it. */
+export type MatchConfidence = 'confident' | 'review' | 'confirmed';
 
 export interface Match {
   videoId: string;
@@ -42,7 +43,10 @@ export interface SkippedItem {
 }
 
 /** A video already present in the target playlist. */
-export interface PlaylistVideo extends VideoCandidate {}
+export interface PlaylistVideo extends VideoCandidate {
+  /** The playlist item's own id, which removing it from the playlist requires. */
+  itemId?: string;
+}
 
 export type TrackStatus = 'pending' | 'matched' | 'inserted' | 'notFound' | 'failed';
 

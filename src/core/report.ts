@@ -4,6 +4,8 @@ import { searchQuery } from './transfer';
 export type ReportKind = 'review' | 'notFound' | 'failed';
 
 export interface ReportRow {
+  /** The source track, so the report's actions can act on it. */
+  trackId: string;
   kind: ReportKind;
   artist: string;
   title: string;
@@ -27,6 +29,7 @@ export function buildReport(job: TransferJob): ReportRow[] {
             : null;
     if (!kind) continue;
     rows.push({
+      trackId: entry.track.id,
       kind,
       artist: entry.track.artists.join(', '),
       title: entry.track.title,

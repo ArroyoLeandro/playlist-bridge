@@ -11,6 +11,8 @@ export class FakeYouTube implements TargetPort {
   readonly playlists = new Map<string, { title: string; privacy: Privacy; videos: PlaylistVideo[] }>();
   readonly searches: string[] = [];
   readonly inserts: { playlistId: string; videoId: string }[] = [];
+  readonly deletes: string[] = [];
+  private items = 0;
   readonly unavailableVideos = new Set<string>();
   createdPlaylists = 0;
   searchBudget = Infinity;
@@ -41,13 +43,26 @@ export class FakeYouTube implements TargetPort {
     const video = Object.values(this.catalog)
       .flat()
       .find((candidate) => candidate.videoId === videoId);
-    playlist.videos.push(video ?? { videoId, title: videoId, channelTitle: '' });
+    this.items += 1;
+    playlist.videos.push({ ...(video ?? { videoId, title: videoId, channelTitle: '' }), itemId: `item${this.items}` });
     this.inserts.push({ playlistId, videoId });
   }
 
   async listItems(playlistId: string): Promise<{ videos: PlaylistVideo[]; pages: number }> {
     const videos = this.playlists.get(playlistId)?.videos ?? [];
     return { videos: [...videos], pages: Math.max(1, Math.ceil(videos.length / 50)) };
+  }
+
+  async deleteItem(itemId: string): Promise<void> {
+    for (const playlist of this.playlists.values()) {
+      const index = playlist.videos.findIndex((video) => video.itemId === itemId);
+      if (index >= 0) {
+        playlist.videos.splice(index, 1);
+        this.deletes.push(itemId);
+        return;
+      }
+    }
+    throw new ApiError(404, 'playlistItemNotFound', 'Playlist item not found', true);
   }
 
   videoIdsIn(playlistId: string): string[] {

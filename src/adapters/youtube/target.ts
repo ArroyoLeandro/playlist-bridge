@@ -45,6 +45,7 @@ interface SearchResponse {
 interface PlaylistItemsResponse {
   nextPageToken?: string;
   items?: {
+    id?: string;
     snippet?: { title?: string; videoOwnerChannelTitle?: string; resourceId?: { videoId?: string } };
   }[];
 }
@@ -97,6 +98,11 @@ export class YouTubeTarget implements TargetPort {
     });
   }
 
+  /** Removes one entry from a playlist. Costs 50 units; YouTube answers 204 with no body. */
+  async deleteItem(itemId: string): Promise<void> {
+    await this.request('units', 'DELETE', 'playlistItems', { id: itemId });
+  }
+
   async listItems(playlistId: string): Promise<{ videos: PlaylistVideo[]; pages: number }> {
     const videos: PlaylistVideo[] = [];
     let pages = 0;
@@ -113,6 +119,7 @@ export class YouTubeTarget implements TargetPort {
             videoId: id,
             title: decodeEntities(item.snippet?.title ?? ''),
             channelTitle: decodeEntities(item.snippet?.videoOwnerChannelTitle ?? ''),
+            ...(item.id ? { itemId: item.id } : {}),
           });
         }
       }
@@ -148,7 +155,7 @@ export class YouTubeTarget implements TargetPort {
 
   private async request<T>(
     bucket: QuotaBucket,
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'DELETE',
     resource: string,
     params: Record<string, string>,
     body?: unknown,
