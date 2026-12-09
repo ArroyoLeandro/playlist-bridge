@@ -27,7 +27,7 @@ export function CallbackPage() {
     }
     createServices(credentials)
       .spotifyAuth.completeLogin(new URL(window.location.href))
-      .then(() => navigate(routePath.home, true))
+      .then(() => navigate(routePath.copy, true))
       .catch((e: unknown) => {
         const code = e instanceof Error ? e.message : '';
         setError(MESSAGES[code] ?? `Spotify no completó la conexión (${code}).`);
@@ -42,7 +42,7 @@ export function CallbackPage() {
           <p className="error" role="alert">
             {error}
           </p>
-          <InternalLink to={routePath.home}>Volver al inicio</InternalLink>
+          <InternalLink to={routePath.copy}>Volver a la copia</InternalLink>
         </>
       )}
     </section>

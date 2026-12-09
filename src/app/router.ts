@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
-export type Route = 'home' | 'guide' | 'privacy' | 'callback' | 'notFound';
+export type Route = 'home' | 'copy' | 'guide' | 'privacy' | 'callback' | 'notFound';
 
 const PATHS: Record<string, Route> = {
   '/': 'home',
+  '/copiar': 'copy',
   '/guia': 'guide',
   '/privacidad': 'privacy',
   '/callback': 'callback',
@@ -11,6 +12,7 @@ const PATHS: Record<string, Route> = {
 
 export const routePath: Record<Exclude<Route, 'notFound'>, string> = {
   home: '/',
+  copy: '/copiar',
   guide: '/guia',
   privacy: '/privacidad',
   callback: '/callback',

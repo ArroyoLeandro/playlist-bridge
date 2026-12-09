@@ -4,7 +4,8 @@ import { navigate, routePath, useRoute } from '../app/router';
 import { InternalLink, Layout } from './components/Layout';
 import { CallbackPage } from './pages/CallbackPage';
 import { GuidePage } from './pages/GuidePage';
-import { HomePage } from './pages/HomePage';
+import { CopyPage } from './pages/CopyPage';
+import { LandingPage } from './pages/LandingPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 
 export function App() {
@@ -21,7 +22,8 @@ export function App() {
 
   return (
     <Layout onDeleteAll={onDeleteAll}>
-      {route === 'home' && <HomePage />}
+      {route === 'home' && <LandingPage />}
+      {route === 'copy' && <CopyPage />}
       {route === 'guide' && <GuidePage />}
       {route === 'privacy' && <PrivacyPage onDeleteAll={onDeleteAll} />}
       {route === 'callback' && <CallbackPage />}

@@ -5,6 +5,7 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
+    { "source": "/copiar", "destination": "/index.html" },
     { "source": "/guia", "destination": "/index.html" },
     { "source": "/privacidad", "destination": "/index.html" },
     { "source": "/callback", "destination": "/index.html" }

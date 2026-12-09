@@ -4,8 +4,6 @@ import {
   isValidGoogleClientId,
   isValidSpotifyClientId,
 } from '../../adapters/storage/browserStores';
-import { routePath } from '../../app/router';
-import { InternalLink } from './Layout';
 
 export function CredentialsForm({
   initial,
@@ -17,7 +15,6 @@ export function CredentialsForm({
   const [spotify, setSpotify] = useState(initial.spotifyClientId);
   const [google, setGoogle] = useState(initial.googleClientId);
   const [touched, setTouched] = useState(false);
-  const [saved, setSaved] = useState(false);
   const spotifyOk = isValidSpotifyClientId(spotify);
   const googleOk = isValidGoogleClientId(google);
 
@@ -30,20 +27,14 @@ export function CredentialsForm({
         setTouched(true);
         if (!spotifyOk || !googleOk) return;
         onSave({ spotifyClientId: spotify, googleClientId: google });
-        setSaved(true);
       }}
     >
-      <p className="hint">
-        Usas tus propias apps de Spotify y de Google. Si todavía no las tienes, sigue la{' '}
-        <InternalLink to={routePath.guide}>guía de configuración</InternalLink> (unos 15 minutos).
-      </p>
       <label className="field">
         <span>Client ID de Spotify</span>
         <input
           value={spotify}
           onChange={(event) => {
             setSpotify(event.target.value);
-            setSaved(false);
           }}
           spellCheck={false}
           autoComplete="off"
@@ -63,7 +54,6 @@ export function CredentialsForm({
           value={google}
           onChange={(event) => {
             setGoogle(event.target.value);
-            setSaved(false);
           }}
           spellCheck={false}
           autoComplete="off"
@@ -77,11 +67,11 @@ export function CredentialsForm({
             : 'Está en Google Cloud Console, en Credenciales.'}
         </small>
       </label>
-      <div className="row">
+      <div className="panel-actions">
+        <span className="hint">Se guardan solo en este navegador.</span>
         <button type="submit" className="button primary">
-          Guardar credenciales
+          Guardar y seguir
         </button>
-        {saved && <span role="status">Guardadas en este navegador.</span>}
       </div>
     </form>
   );

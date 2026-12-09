@@ -271,15 +271,36 @@ code {
 .footer {
   border-top: 1px solid var(--divider);
   padding: 2rem;
-  text-align: center;
   color: var(--text-2);
   font-size: 14px;
   line-height: 24px;
 }
 
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  max-width: 1152px;
+  margin: 0 auto;
+}
+
 .footer p {
-  max-width: none;
   margin: 0;
+}
+
+.nav-github {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--text-2);
+  transition: color 0.25s;
+}
+
+.nav-github:hover {
+  color: var(--text-1);
 }
 
 /* Buttons and fields */
@@ -448,6 +469,22 @@ small.error {
 
 .notice.success {
   background: var(--green-soft);
+}
+
+.notice.danger {
+  background: var(--red-soft);
+}
+
+div.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+div.notice p {
+  margin: 0;
 }
 
 /* Home hero, after fde-guia's portada */
@@ -697,60 +734,277 @@ small.error {
   }
 }
 
-/* Home steps: numbered sections under a top rule, like the portada's index. */
+/* Landing: the portada's index rows, then four facts in a grid. */
 
-.steps {
-  list-style: none;
-  counter-reset: step;
-  margin: 0;
-  padding: 0;
-  max-width: 820px;
+.landing-section {
+  padding: 3rem 0 0;
 }
 
-.step {
-  counter-increment: step;
-  max-width: none;
-  padding: 1.25rem 0 2.75rem;
-  border-top: 1px solid var(--divider);
-  scroll-margin-top: 80px;
-}
-
-.step > h2 {
-  font-size: 20px;
-  line-height: 28px;
-  letter-spacing: -0.01em;
+.landing-section > h2 {
+  font-size: 15px;
+  line-height: 24px;
+  letter-spacing: 0;
+  color: var(--text-2);
   margin-bottom: 1rem;
 }
 
-.step > h2::before {
-  content: counter(step) ' · ';
-  color: var(--brand-1);
+.feature-row,
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0 2rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
-.step[aria-disabled='true'] > h2,
-.step[aria-disabled='true'] > h2::before {
+.feature-row > li,
+.facts > div {
+  max-width: none;
+  padding: 1.25rem 0 1.5rem;
+  border-top: 1px solid var(--divider);
+}
+
+.feature-row h3,
+.facts dt {
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.4rem;
+}
+
+.feature-row p,
+.facts dd {
+  margin: 0 0 0.75rem;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.feature-row a {
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.facts {
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+/* Copy page: a page head with the stepper, then one panel per step. */
+
+.copy-page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding-top: 2.5rem;
+}
+
+.page-head {
+  display: grid;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-head h1 {
+  margin: 0;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stepper-item {
+  position: relative;
+  max-width: none;
+}
+
+/* The rule joining each step to the next one. */
+.stepper-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 15px;
+  left: 40px;
+  right: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--divider);
+}
+
+.stepper-item.done:not(:last-child)::after {
+  background: var(--brand-3);
+}
+
+.stepper-item button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  position: relative;
+  z-index: 1;
+  padding: 0 0.75rem 0 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stepper-item button:disabled {
+  cursor: default;
   color: var(--text-3);
 }
 
-.connections {
+.stepper-dot {
   display: grid;
-  gap: 0.6rem;
-  margin-bottom: 0.75rem;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
-.connection {
-  display: grid;
-  grid-template-columns: 6rem auto 1fr;
+.stepper-item.current button {
+  color: var(--text-1);
+}
+
+.stepper-item.current .stepper-dot {
+  border-color: var(--brand-bg);
+  background: var(--brand-bg);
+  color: #fff;
+}
+
+.stepper-item.done .stepper-dot {
+  border-color: transparent;
+  background: var(--brand-soft);
+  color: var(--brand-1);
+}
+
+.stepper-item.open button:hover .stepper-dot,
+.stepper-item.done button:hover .stepper-dot {
+  border-color: var(--brand-2);
+}
+
+.stepper-item.locked .stepper-dot {
+  border-style: dashed;
+  background: transparent;
+}
+
+.panel {
+  padding: 2rem;
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+  background: var(--bg-soft);
+}
+
+.panel-head {
+  margin-bottom: 1.75rem;
+}
+
+.panel-head h2 {
+  margin-bottom: 0.4rem;
+}
+
+.panel-head h2:focus {
+  outline: none;
+}
+
+.panel-lead {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.panel-head.with-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.panel-head.with-tool > div {
+  flex: 1 1 24rem;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--divider);
 }
 
-.connection .button {
+.panel-actions > :only-child {
+  margin-left: auto;
+}
+
+.panel-actions > .button.quiet:only-child {
+  margin-left: 0;
+}
+
+/* Quiet buttons have no fill, so their text sits flush with the panel edge. */
+.panel-actions > .button.quiet:first-child {
+  margin-left: -20px;
+}
+
+.panel-actions .hint {
+  margin: 0;
+}
+
+.panel input,
+.panel select {
+  background: var(--bg);
+}
+
+/* Step 2: one card per account. */
+
+.connect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.connect-card {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.connect-card .button {
   justify-self: start;
 }
 
-.connection-name {
-  font-weight: 600;
+.connect-card .hint {
+  margin: 0;
+}
+
+.connect-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.connect-top h3 {
+  margin: 0;
 }
 
 .badge {
@@ -779,47 +1033,98 @@ small.error {
   color: var(--text-2);
 }
 
+/* Step 3: copies already started, then the playlists as a cover grid. */
+
 .saved-jobs {
-  margin-bottom: 1.25rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--divider);
-  border-radius: var(--radius);
-  background: var(--bg-soft);
+  margin-bottom: 2rem;
 }
 
-.saved-jobs h3 {
+.saved-jobs h3,
+.quota-card h3 {
   font-size: 15px;
   line-height: 24px;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .saved-jobs ul {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: grid;
-  gap: 0.4rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  background: var(--bg);
 }
 
 .saved-jobs li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem auto auto;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem 1rem;
   max-width: none;
+  padding: 0.75rem 1rem;
 }
 
-.saved-jobs li > span {
-  margin-right: auto;
+.saved-jobs li + li {
+  border-top: 1px solid var(--divider);
+}
+
+.saved-name {
+  display: grid;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.saved-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-name .hint {
+  font-size: 13px;
+}
+
+.saved-jobs progress,
+.progress progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  background: var(--default-soft);
+  overflow: hidden;
+  accent-color: var(--brand-3);
+}
+
+.saved-jobs progress::-webkit-progress-bar,
+.progress progress::-webkit-progress-bar {
+  background: var(--default-soft);
+}
+
+.saved-jobs progress::-webkit-progress-value,
+.progress progress::-webkit-progress-value {
+  background: var(--brand-3);
+  border-radius: 3px;
+}
+
+.saved-jobs progress::-moz-progress-bar,
+.progress progress::-moz-progress-bar {
+  background: var(--brand-3);
+  border-radius: 3px;
+}
+
+.playlist-filter {
+  max-width: 24rem;
+  margin-bottom: 1rem;
 }
 
 .playlists {
   list-style: none;
   padding: 0;
-  margin: 1rem 0 0;
+  margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 1rem;
 }
 
 .playlists li {
@@ -827,11 +1132,12 @@ small.error {
 }
 
 .playlist {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
   width: 100%;
-  padding: 0.45rem;
+  height: 100%;
+  padding: 0.6rem 0.6rem 0.75rem;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
@@ -851,11 +1157,16 @@ small.error {
   background: var(--brand-soft);
 }
 
+.playlist[aria-busy='true'] img {
+  opacity: 0.5;
+}
+
 .playlist img,
-.cover-placeholder {
-  width: 56px;
-  height: 56px;
-  flex: none;
+.playlist .cover-placeholder {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: 0.5rem;
   border-radius: 8px;
   object-fit: cover;
 }
@@ -865,31 +1176,89 @@ small.error {
   background: repeating-linear-gradient(135deg, var(--divider) 0 6px, var(--bg-soft) 6px 12px);
 }
 
-.playlist-text {
+.playlist strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.playlist-meta {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Step 4: settings and actions on the left, the quota on the right. */
+
+.copy-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+.copy-main {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.copy-main > p {
+  margin: 0;
+}
+
+.source-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.source-card img,
+.source-card .cover-placeholder {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.source-card > div {
   display: grid;
   min-width: 0;
   line-height: 1.4;
 }
 
-.playlist-text strong {
+.source-card strong {
+  font-size: 18px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
 }
 
-.playlist-text span {
-  color: var(--text-2);
+.source-card .hint {
   font-size: 13px;
 }
 
-/* Preview */
+.quota-card {
+  align-self: start;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.quota-card .hint {
+  margin: 0;
+  font-size: 13px;
+}
 
 .figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 1rem 1.5rem;
-  margin: 0 0 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.25rem;
 }
 
 .figures dt {
@@ -907,10 +1276,41 @@ small.error {
 }
 
 .figures dd small {
-  font-size: 13px;
+  display: block;
+  font-size: 12px;
   font-weight: 400;
   letter-spacing: 0;
+  line-height: 1.4;
   color: var(--text-2);
+}
+
+@media (min-width: 880px) {
+  .copy-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .panel {
+    padding: 1.25rem;
+    border-radius: var(--radius);
+  }
+
+  .stepper-label {
+    display: none;
+  }
+
+  .stepper-item.current .stepper-label {
+    display: inline;
+  }
+
+  .saved-jobs li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .saved-jobs progress {
+    display: none;
+  }
 }
 
 /* The day plan: each day of quota is one indigo segment. */
@@ -975,14 +1375,14 @@ small.error {
 }
 
 .target-settings {
-  margin: 1rem 0;
+  margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
 }
 
 .existing {
-  margin: 0.5rem 0 1rem;
+  margin: 0.25rem 0 0;
   padding: 0.5rem 1rem;
   border: 1px solid var(--divider);
   border-radius: 8px;
@@ -1000,20 +1400,17 @@ small.error {
   margin-bottom: 0.5rem;
 }
 
-.progress {
-  margin-top: 1rem;
-}
-
-.progress progress {
-  width: 100%;
-  height: 0.6rem;
-  accent-color: var(--brand-3);
+.progress p {
+  margin: 0.5rem 0 0;
+  font-size: 14px;
 }
 
 /* Report */
 
 .report {
-  margin-top: 2rem;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--divider);
 }
 
 .table-wrap {
@@ -1204,13 +1601,6 @@ tbody tr:hover td {
     padding: 0 1.5rem 3rem;
   }
 
-  .connection {
-    grid-template-columns: 1fr auto;
-  }
-
-  .connection .button {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
