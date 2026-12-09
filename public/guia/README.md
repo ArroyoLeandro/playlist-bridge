@@ -1,17 +1,18 @@
 # Setup guide screenshots
 
-The setup guide (`/guia`) shows these files when they exist. Missing files show a dashed placeholder with the expected name.
+The setup guide (`/guia`) shows these files. A missing file shows a dashed placeholder with the expected name.
 
 | File | Shows |
 | --- | --- |
 | `spotify-1-dashboard.png` | Spotify for Developers dashboard with the Create app button |
-| `spotify-2-create-app.png` | Create app form with the Redirect URI added and Web API checked |
-| `spotify-3-client-id.png` | App Settings with the Client ID visible (blur the ID) |
+| `spotify-2-create-app.png` | Create app form |
+| `spotify-3-client-id.png` | Credentials section of the app, Client ID covered |
 | `google-1-new-project.png` | Google Cloud Console, New project screen |
-| `google-2-enable-api.png` | YouTube Data API v3 in the library, with the Enable button |
-| `google-3-auth-platform.png` | Google Auth Platform setup with the External audience chosen |
-| `google-4-test-users.png` | Audience section with your email under Test users (blur the email) |
-| `google-5-create-client.png` | Create client form, Web application type, with the authorized origin |
-| `google-6-unverified-warning.png` | "Google hasn't verified this app" warning with the Continue link |
+| `google-2-enable-api.png` | YouTube Data API v3 with the Enable button |
+| `google-3-auth-platform.png` | Google Auth Platform setup, Audience step with External users chosen |
+| `google-4-test-users.png` | Audience section with the test user (email covered) |
+| `google-5-create-client.png` | Create OAuth client ID form, Web application type (origin covered) |
+| `google-6-client-created.png` | OAuth client created dialog (client ID covered, secret cropped out) |
+| `google-7-unverified-warning.png` | "Google hasn't verified this app" warning with the Continue link |
 
-PNG, about 1280 px wide, cropped to the relevant part of the page.
+Cover personal values with a solid block, not a marker stroke: text under a stroke stays readable. PNG, cropped to the relevant part of the page.

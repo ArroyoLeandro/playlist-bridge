@@ -72,12 +72,13 @@ export function GuidePage() {
             Pulsa <strong>Create app</strong>. Completa nombre y descripción (por ejemplo «Copiar a YouTube»). En{' '}
             <strong>Redirect URIs</strong> pega la Redirect URI de arriba y pulsa <strong>Add</strong>. En «Which API/SDKs
             are you planning to use?» marca <strong>Web API</strong>. Acepta los términos y pulsa <strong>Save</strong>.
-            <Screenshot file="spotify-2-create-app.png" caption="Formulario Create app con la Redirect URI agregada y Web API marcada" />
+            <Screenshot file="spotify-2-create-app.png" caption="Formulario Create app de Spotify" />
           </li>
           <li>
-            En la página de la app abre <strong>Settings</strong> y copia el <strong>Client ID</strong> (32 letras y
-            números). No necesitas el Client secret: no lo pegues en ningún lado.
-            <Screenshot file="spotify-3-client-id.png" caption="Settings de la app, con el Client ID visible" />
+            En la página de la app pulsa <strong>Settings</strong> y, en la pestaña <strong>Basic Information</strong>,
+            copia el <strong>Client ID</strong> (32 letras y números). No necesitas el Client secret: no lo pegues en
+            ningún lado.
+            <Screenshot file="spotify-3-client-id.png" caption="Sección Credentials de la app. El Client ID está tapado en la captura." />
           </li>
           <li>
             Como dueño de la app ya tienes acceso. Si alguien más va a usar tu Client ID, agrégalo en{' '}
@@ -102,7 +103,7 @@ export function GuidePage() {
             </a>{' '}
             y crea un proyecto nuevo (por ejemplo «copiar-playlists»). La API de YouTube no cobra: tiene una cuota diaria
             gratuita.
-            <Screenshot file="google-1-new-project.png" caption="Pantalla Nuevo proyecto en Google Cloud Console" />
+            <Screenshot file="google-1-new-project.png" caption="Pantalla Proyecto nuevo en Google Cloud Console" />
           </li>
           <li>
             Con el proyecto elegido, ve a <strong>APIs y servicios → Biblioteca</strong>, busca{' '}
@@ -111,30 +112,37 @@ export function GuidePage() {
           </li>
           <li>
             Ve a <strong>Google Auth Platform</strong> (en algunos menús figura como «Pantalla de consentimiento de
-            OAuth») y pulsa <strong>Comenzar</strong>. Escribe un nombre de app y tu correo de asistencia, elige{' '}
-            <strong>Externo</strong> como público, completa el correo de contacto y crea la configuración.
-            <Screenshot file="google-3-auth-platform.png" caption="Configuración de Google Auth Platform con el público Externo elegido" />
+            OAuth») y pulsa <strong>Comenzar</strong>. El asistente tiene cuatro pasos: en{' '}
+            <strong>Información de la app</strong> escribe un nombre y elige tu correo de asistencia; en{' '}
+            <strong>Público</strong> elige <strong>Usuarios externos</strong>; en <strong>Información de contacto</strong>{' '}
+            escribe tu correo; en <strong>Finalizar</strong> acepta la política de datos. Después pulsa{' '}
+            <strong>Crear</strong>.
+            <Screenshot file="google-3-auth-platform.png" caption="Paso Público del asistente, con Usuarios externos elegido" />
           </li>
           <li>
             En <strong>Público</strong>, deja el estado de publicación en <strong>Prueba</strong> y, en{' '}
-            <strong>Usuarios de prueba</strong>, agrega tu correo de Google. Solo los usuarios de prueba pueden conectar
-            la app.
+            <strong>Usuarios de prueba</strong>, pulsa <strong>Add users</strong> y agrega tu correo de Google. Solo los
+            usuarios de prueba pueden conectar la app.
             <Screenshot file="google-4-test-users.png" caption="Sección Público con tu correo en Usuarios de prueba" />
           </li>
           <li>
             En <strong>Clientes</strong>, pulsa <strong>Crear cliente</strong> y elige el tipo{' '}
             <strong>Aplicación web</strong>. En <strong>Orígenes autorizados de JavaScript</strong> agrega el origen de
-            arriba. No hace falta agregar URIs de redireccionamiento. Pulsa <strong>Crear</strong> y copia el{' '}
-            <strong>ID de cliente</strong> (termina en .apps.googleusercontent.com). El secreto del cliente no se usa.
-            <Screenshot file="google-5-create-client.png" caption="Formulario Crear cliente de tipo Aplicación web con el origen autorizado" />
+            arriba. No hace falta agregar URIs de redireccionamiento. Pulsa <strong>Crear</strong>.
+            <Screenshot file="google-5-create-client.png" caption="Formulario Crear ID de cliente de OAuth, de tipo Aplicación web. El origen está tapado en la captura." />
+          </li>
+          <li>
+            En el aviso «Se creó el cliente de OAuth», copia el <strong>ID de cliente</strong> (termina en
+            .apps.googleusercontent.com). El secreto del cliente no se usa: no lo pegues en ningún lado.
+            <Screenshot file="google-6-client-created.png" caption="Aviso Se creó el cliente de OAuth. El ID de cliente está tapado en la captura." />
           </li>
         </ol>
         <p>
-          Al conectar YouTube, Google mostrará «Google no verificó esta app». Es esperable: la app es tuya, está en modo de
+          Al conectar YouTube, Google mostrará «Google no ha verificado esta aplicación». Es esperable: la app es tuya, está en modo de
           prueba y Google no la revisó. Pulsa <strong>Continuar</strong> y acepta el permiso para administrar tu cuenta de
           YouTube (<code>{YOUTUBE_SCOPE}</code>), que hace falta para crear la playlist y agregarle videos.
         </p>
-        <Screenshot file="google-6-unverified-warning.png" caption="Aviso Google no verificó esta app, con el enlace Continuar" />
+        <Screenshot file="google-7-unverified-warning.png" caption="Aviso Google no ha verificado esta aplicación, con el enlace Continuar" />
       </section>
 
       <section>
