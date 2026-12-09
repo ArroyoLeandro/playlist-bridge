@@ -10,7 +10,6 @@ import { DAILY_LIMITS } from '../../core/quota';
 import {
   createJob,
   isFinished,
-  retryFailed,
   runTransfer,
   searchQuery,
   type TransferOutcome,
@@ -152,6 +151,7 @@ export function HomePage() {
     const saved = services.progress.load(playlist.id);
     if (saved) {
       setJob(saved);
+      setBusy(null);
       return;
     }
     setJob(null);
@@ -204,7 +204,8 @@ export function HomePage() {
     }
   }
 
-  async function start(jobToRun: TransferJob | null = job) {
+  async function start(options: { retryFailed?: boolean } = {}) {
+    const jobToRun = job;
     if (!services || !jobToRun) return;
     const controller = new AbortController();
     abortRef.current = controller;
@@ -217,6 +218,7 @@ export function HomePage() {
         progress: services.progress,
         cache: services.cache,
         lock: services.lockFor(jobToRun.sourcePlaylistId, tabId),
+        retryFailed: options.retryFailed,
         signal: controller.signal,
         onProgress: (p) => {
           setProgress(p);
@@ -510,7 +512,7 @@ export function HomePage() {
                       <button
                         type="button"
                         className="button"
-                        onClick={() => start(retryFailed(job))}
+                        onClick={() => start({ retryFailed: true })}
                         disabled={youtubeState !== 'connected'}
                       >
                         Reintentar las que fallaron ({failedCount})

@@ -27,6 +27,8 @@ export interface TransferDeps {
   cache: SearchCache;
   /** Prevents two runs of the same job from overlapping. */
   lock?: RunLock;
+  /** Puts failed tracks back in line before running. */
+  retryFailed?: boolean;
   onProgress?: (progress: TransferProgress) => void;
   signal?: AbortSignal;
 }
@@ -95,9 +97,14 @@ class Halt {
  * (quota, closed tab, expired token) and resume without inserting a video twice
  * or paying for the same search twice.
  */
-export async function runTransfer(job: TransferJob, deps: TransferDeps): Promise<TransferOutcome> {
+export async function runTransfer(requested: TransferJob, deps: TransferDeps): Promise<TransferOutcome> {
   const { target, quota, progress, cache, lock, onProgress, signal } = deps;
-  if (lock && !lock.acquire()) return { job, status: 'busy' };
+  if (lock && !lock.acquire()) return { job: requested, status: 'busy' };
+
+  // Saved progress wins over the caller's copy, which may be stale (another tab ran this job).
+  const saved = progress.load(requested.sourcePlaylistId);
+  let job = saved?.targetPlaylistId ? saved : requested;
+  if (deps.retryFailed) job = retryFailed(job);
 
   const save = () => {
     progress.save(job);

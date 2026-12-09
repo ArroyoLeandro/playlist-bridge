@@ -6,7 +6,7 @@ import type { Track, TransferJob, VideoCandidate } from './model';
 import { QuotaTracker } from './quota';
 import { ApiError } from './errors';
 import { createRunLock } from './runLock';
-import { createJob, retryFailed, runTransfer, searchQuery } from './transfer';
+import { createJob, runTransfer, searchQuery } from './transfer';
 
 const tracks: Track[] = [
   { id: 'a', title: 'Clocks', artists: ['Coldplay'], durationMs: 1 },
@@ -280,7 +280,7 @@ describe('runTransfer: errors that are not about one track', () => {
     expect(first.job.tracks[1]?.status).toBe('failed');
 
     youtube.unavailableVideos.clear();
-    const retried = await runTransfer(retryFailed(first.job), deps());
+    const retried = await runTransfer(first.job, { ...deps(), retryFailed: true });
 
     expect(retried.job.tracks[1]?.status).toBe('inserted');
     expect(youtube.videoIdsIn('PL1')).toEqual(['vClocks', 'vFixYou', 'vYellow']);
@@ -314,5 +314,19 @@ describe('runTransfer: storage failures', () => {
       },
     });
     expect(outcome.status).toBe('error');
+  });
+});
+
+describe('runTransfer: stale copies of a job', () => {
+  it('continues from the saved progress when another tab already ran the job, instead of creating a second playlist', async () => {
+    const tabA = newJob();
+    const tabB = newJob(); // same draft, opened in another tab before tab A started
+
+    await runTransfer(tabA, deps());
+    const outcome = await runTransfer(tabB, deps());
+
+    expect(outcome.status).toBe('completed');
+    expect(youtube.createdPlaylists).toBe(1);
+    expect(youtube.videoIdsIn('PL1')).toEqual(['vClocks', 'vYellow', 'vFixYou']);
   });
 });
