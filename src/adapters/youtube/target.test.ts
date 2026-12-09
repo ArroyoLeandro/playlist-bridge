@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { ApiError, AuthRequiredError, QuotaExceededError } from '../../core/errors';
+import { YouTubeTarget } from './target';
+
+const API = 'https://www.googleapis.com/youtube/v3';
+
+interface Call {
+  method: string;
+  url: string;
+  body: unknown;
+  auth: string | null;
+}
+
+function fakeApi(handler: (call: Call) => { status?: number; body: unknown }) {
+  const calls: Call[] = [];
+  const fetchFn = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const call: Call = {
+      method: init?.method ?? 'GET',
+      url: String(input),
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      auth: new Headers(init?.headers).get('Authorization'),
+    };
+    calls.push(call);
+    const { status = 200, body } = handler(call);
+    return new Response(JSON.stringify(body), { status });
+  };
+  return { fetchFn, calls };
+}
+
+const youtubeError = (code: number, reason: string) => ({
+  error: { code, message: reason, errors: [{ message: reason, domain: 'youtube.quota', reason }] },
+});
+
+const tokens = { accessToken: () => 'YT', invalidate: () => {} };
+const noWait = async () => {};
+
+describe('YouTubeTarget', () => {
+  it('creates a playlist with the chosen title and privacy', async () => {
+    const { fetchFn, calls } = fakeApi(() => ({ body: { id: 'PL9' } }));
+    const id = await new YouTubeTarget(tokens, fetchFn, noWait).createPlaylist('Mix', 'private');
+    expect(id).toBe('PL9');
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      url: `${API}/playlists?part=snippet%2Cstatus`,
+      body: { snippet: { title: 'Mix' }, status: { privacyStatus: 'private' } },
+      auth: 'Bearer YT',
+    });
+  });
+
+  it('searches videos only and decodes HTML entities in titles', async () => {
+    const { fetchFn, calls } = fakeApi(() => ({
+      body: {
+        items: [
+          { id: { videoId: 'v1' }, snippet: { title: 'Guns N&#39; Roses - Patience', channelTitle: 'Guns N&amp; Roses - Topic' } },
+        ],
+      },
+    }));
+    const results = await new YouTubeTarget(tokens, fetchFn, noWait).search('Guns N\' Roses - Patience');
+    expect(results).toEqual([{ videoId: 'v1', title: "Guns N' Roses - Patience", channelTitle: 'Guns N& Roses - Topic' }]);
+    const url = new URL(calls[0]!.url);
+    expect(url.searchParams.get('type')).toBe('video');
+    expect(url.searchParams.get('q')).toBe("Guns N' Roses - Patience");
+  });
+
+  it('inserts a video into the playlist', async () => {
+    const { fetchFn, calls } = fakeApi(() => ({ body: {} }));
+    await new YouTubeTarget(tokens, fetchFn, noWait).insert('PL9', 'v1');
+    expect(calls[0]).toMatchObject({
+      method: 'POST',
+      url: `${API}/playlistItems?part=snippet`,
+      body: { snippet: { playlistId: 'PL9', resourceId: { kind: 'youtube#video', videoId: 'v1' } } },
+    });
+  });
+
+  it('reads every page of playlist items and counts the pages', async () => {
+    const { fetchFn } = fakeApi((call) =>
+      new URL(call.url).searchParams.get('pageToken') === 'p2'
+        ? { body: { items: [{ snippet: { title: 'B', videoOwnerChannelTitle: 'X', resourceId: { videoId: 'vB' } } }] } }
+        : {
+            body: {
+              nextPageToken: 'p2',
+              items: [{ snippet: { title: 'A', videoOwnerChannelTitle: 'X - Topic', resourceId: { videoId: 'vA' } } }],
+            },
+          },
+    );
+    const listing = await new YouTubeTarget(tokens, fetchFn, noWait).listItems('PL9');
+    expect(listing.pages).toBe(2);
+    expect(listing.videos).toEqual([
+      { videoId: 'vA', title: 'A', channelTitle: 'X - Topic' },
+      { videoId: 'vB', title: 'B', channelTitle: 'X' },
+    ]);
+  });
+
+  it('maps 403 quotaExceeded on search to the search bucket', async () => {
+    const { fetchFn } = fakeApi(() => ({ status: 403, body: youtubeError(403, 'quotaExceeded') }));
+    const error = await new YouTubeTarget(tokens, fetchFn, noWait).search('x').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(QuotaExceededError);
+    expect(error).toMatchObject({ bucket: 'search' });
+  });
+
+  it('maps 403 quotaExceeded on insert to the units bucket', async () => {
+    const { fetchFn } = fakeApi(() => ({ status: 403, body: youtubeError(403, 'quotaExceeded') }));
+    const error = await new YouTubeTarget(tokens, fetchFn, noWait).insert('PL9', 'v1').catch((e: unknown) => e);
+    expect(error).toMatchObject({ bucket: 'units' });
+  });
+
+  it('asks to connect again on 401', async () => {
+    const { fetchFn } = fakeApi(() => ({ status: 401, body: youtubeError(401, 'authError') }));
+    await expect(new YouTubeTarget(tokens, fetchFn, noWait).search('x')).rejects.toBeInstanceOf(AuthRequiredError);
+  });
+
+  it('retries a short-term rateLimitExceeded and then succeeds', async () => {
+    let attempts = 0;
+    const { fetchFn } = fakeApi(() =>
+      ++attempts === 1 ? { status: 403, body: youtubeError(403, 'rateLimitExceeded') } : { body: {} },
+    );
+    await new YouTubeTarget(tokens, fetchFn, noWait).insert('PL9', 'v1');
+    expect(attempts).toBe(2);
+  });
+
+  it('reports other failures with the API reason', async () => {
+    const { fetchFn } = fakeApi(() => ({ status: 404, body: youtubeError(404, 'videoNotFound') }));
+    const error = await new YouTubeTarget(tokens, fetchFn, noWait).insert('PL9', 'v1').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 404, reason: 'videoNotFound' });
+  });
+});
