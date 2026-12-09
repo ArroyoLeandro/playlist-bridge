@@ -1,5 +1,5 @@
 import type { TransferJob } from '../../core/model';
-import { buildReport, type ReportKind, reportToCsv } from '../../core/report';
+import { buildReport, failureReason, type ReportKind, reportToCsv } from '../../core/report';
 
 const KIND_LABEL: Record<ReportKind, string> = {
   review: 'Revisar',
@@ -49,6 +49,7 @@ export function Report({ job }: { job: TransferJob }) {
                     </td>
                     <td>
                       {row.artist} – {row.title}
+                      {row.error && <small className="reason">{failureReason(row.error)}</small>}
                     </td>
                     <td>
                       {row.videoUrl ? (

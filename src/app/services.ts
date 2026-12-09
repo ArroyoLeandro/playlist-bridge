@@ -11,6 +11,7 @@ import {
 import { YouTubeAuth } from '../adapters/youtube/auth';
 import { YouTubeTarget } from '../adapters/youtube/target';
 import { QuotaTracker } from '../core/quota';
+import { createRunLock } from '../core/runLock';
 
 /** Composition root: wires the browser adapters into the core. */
 export function createServices(credentials: Credentials) {
@@ -32,6 +33,7 @@ export function createServices(credentials: Credentials) {
     quota: new QuotaTracker(local),
     progress: new LocalProgressStore(local),
     cache: new LocalSearchCache(local),
+    lockFor: (jobId: string, owner: string) => createRunLock(local, jobId, owner),
   };
 }
 

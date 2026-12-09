@@ -89,3 +89,28 @@ describe('SpotifyAuth', () => {
     expect(auth.state()).toBe('expired');
   });
 });
+
+describe('SpotifyAuth refresh on network trouble', () => {
+  it('keeps the refresh token when the network fails, so the next try can still refresh', async () => {
+    let now = 0;
+    let offline = false;
+    const responses = [
+      { access_token: 'AT1', expires_in: 3600, refresh_token: 'RT' },
+      { access_token: 'AT2', expires_in: 3600 },
+    ];
+    const fetchFn = async () => {
+      if (offline) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify(responses.shift()), { status: 200 });
+    };
+    const auth = new SpotifyAuth('client123', REDIRECT, createMemoryStore(), fetchFn, () => now);
+    const state = new URL(await auth.authorizeUrl()).searchParams.get('state');
+    await auth.completeLogin(new URL(`${REDIRECT}?code=abc&state=${state}`));
+
+    now = 3_600_000;
+    offline = true;
+    await expect(auth.accessToken()).rejects.toBeInstanceOf(TypeError);
+    expect(auth.state()).toBe('connected');
+    offline = false;
+    expect(await auth.accessToken()).toBe('AT2');
+  });
+});

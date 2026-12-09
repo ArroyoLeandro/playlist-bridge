@@ -8,9 +8,11 @@ import type {
   Track,
   TrackProgress,
   TransferJob,
+  VideoCandidate,
 } from './model';
 import type { ProgressStore, SearchCache, TargetPort } from './ports';
 import type { QuotaOperation, QuotaTracker } from './quota';
+import type { RunLock } from './runLock';
 
 export interface TransferProgress {
   done: number;
@@ -23,6 +25,8 @@ export interface TransferDeps {
   quota: QuotaTracker;
   progress: ProgressStore;
   cache: SearchCache;
+  /** Prevents two runs of the same job from overlapping. */
+  lock?: RunLock;
   onProgress?: (progress: TransferProgress) => void;
   signal?: AbortSignal;
 }
@@ -32,9 +36,13 @@ export type TransferResult =
   | { status: 'quotaExhausted'; resetsAt: Date }
   | { status: 'authRequired'; platform: 'spotify' | 'youtube' }
   | { status: 'stopped' }
-  | { status: 'error'; message: string };
+  | { status: 'busy' }
+  | { status: 'error'; error: unknown };
 
 export type TransferOutcome = { job: TransferJob } & TransferResult;
+
+/** YouTube's answer when the video is already there: the goal is met. */
+const ALREADY_IN_PLAYLIST = 'videoAlreadyInPlaylist';
 
 const FINISHED: ReadonlySet<TrackProgress['status']> = new Set(['inserted', 'notFound', 'failed']);
 
@@ -42,6 +50,10 @@ const FINISHED: ReadonlySet<TrackProgress['status']> = new Set(['inserted', 'not
 export function searchQuery(track: Track): string {
   const artist = track.artists[0];
   return artist ? `${artist} - ${track.title}` : track.title;
+}
+
+export function isFinished(entry: TrackProgress): boolean {
+  return FINISHED.has(entry.status);
 }
 
 export function createJob(
@@ -60,6 +72,18 @@ export function createJob(
   };
 }
 
+/** Puts failed tracks back in line. A track that already had a match keeps it, so no search is repeated. */
+export function retryFailed(job: TransferJob): TransferJob {
+  return {
+    ...job,
+    tracks: job.tracks.map((entry) => {
+      if (entry.status !== 'failed') return entry;
+      const { error: _error, ...rest } = entry;
+      return { ...rest, status: entry.match ? 'matched' : 'pending' };
+    }),
+  };
+}
+
 /** Signals that the run must stop; carries the outcome to return. */
 class Halt {
   constructor(readonly outcome: TransferResult) {}
@@ -72,15 +96,16 @@ class Halt {
  * or paying for the same search twice.
  */
 export async function runTransfer(job: TransferJob, deps: TransferDeps): Promise<TransferOutcome> {
-  const { target, quota, progress, cache, onProgress, signal } = deps;
-  const save = () => progress.save(job);
+  const { target, quota, progress, cache, lock, onProgress, signal } = deps;
+  if (lock && !lock.acquire()) return { job, status: 'busy' };
+
+  const save = () => {
+    progress.save(job);
+    lock?.renew();
+  };
 
   const report = (current?: Track) =>
-    onProgress?.({
-      done: job.tracks.filter((t) => FINISHED.has(t.status)).length,
-      total: job.tracks.length,
-      current,
-    });
+    onProgress?.({ done: job.tracks.filter(isFinished).length, total: job.tracks.length, current });
 
   /** Runs one billable call: checks the local count first, then trusts the API's answer. */
   async function call<T>(operation: QuotaOperation, run: () => Promise<T>): Promise<T> {
@@ -94,6 +119,25 @@ export async function runTransfer(job: TransferJob, deps: TransferDeps): Promise
         throw new Halt({ status: 'quotaExhausted', resetsAt: quota.nextReset() });
       }
       if (error instanceof AuthRequiredError) throw new Halt({ status: 'authRequired', platform: error.platform });
+      if (error instanceof ApiError && (error.itemLevel || error.reason === ALREADY_IN_PLAYLIST)) throw error;
+      // Configuration, server or network trouble: every other track would fail the same way.
+      throw new Halt({ status: 'error', error });
+    }
+  }
+
+  /** Search results for a track: from the cache, or a paid search. Null when the search bucket is spent. */
+  async function candidatesFor(track: Track): Promise<VideoCandidate[] | null> {
+    const query = searchQuery(track);
+    const cached = cache.get(query);
+    if (cached) return cached;
+    if (!quota.canAfford('search')) return null;
+    try {
+      const results = await call('search', () => target.search(query));
+      cache.set(query, results);
+      return results;
+    } catch (error) {
+      // Searches have their own bucket: once it is spent, tracks already searched can still be inserted.
+      if (error instanceof Halt && error.outcome.status === 'quotaExhausted' && !quota.canAfford('search')) return null;
       throw error;
     }
   }
@@ -113,33 +157,29 @@ export async function runTransfer(job: TransferJob, deps: TransferDeps): Promise
     }
     const playlistId = job.targetPlaylistId;
     const inPlaylist = new Set(existing.map((video) => video.videoId));
+    let searchesRanOut = false;
 
     for (const entry of job.tracks) {
-      if (FINISHED.has(entry.status)) continue;
-      if (signal?.aborted) return { job, status: 'stopped' };
+      if (isFinished(entry)) continue;
+      if (signal?.aborted) {
+        save();
+        return { job, status: 'stopped' };
+      }
       report(entry.track);
 
       if (!entry.match) {
-        const query = searchQuery(entry.track);
-        let candidates = cache.get(query);
+        const alreadyThere = pickBestMatch(entry.track, existing);
+        if (alreadyThere?.confidence === 'confident' && cache.get(searchQuery(entry.track)) === undefined) {
+          // Lost local state: the playlist already has this track.
+          entry.match = alreadyThere;
+          entry.status = 'inserted';
+          save();
+          continue;
+        }
+        const candidates = await candidatesFor(entry.track);
         if (!candidates) {
-          const alreadyThere = pickBestMatch(entry.track, existing);
-          if (alreadyThere?.confidence === 'confident') {
-            entry.match = alreadyThere;
-            entry.status = 'inserted';
-            save();
-            continue;
-          }
-          try {
-            candidates = await call('search', () => target.search(query));
-          } catch (error) {
-            if (!(error instanceof ApiError)) throw error;
-            entry.status = 'failed';
-            entry.error = error.reason;
-            save();
-            continue;
-          }
-          cache.set(query, candidates);
+          searchesRanOut = true;
+          continue;
         }
         const match = pickBestMatch(entry.track, candidates);
         if (!match) {
@@ -158,22 +198,32 @@ export async function runTransfer(job: TransferJob, deps: TransferDeps): Promise
           await call('insertItem', () => target.insert(playlistId, videoId));
         } catch (error) {
           if (!(error instanceof ApiError)) throw error;
-          entry.status = 'failed';
-          entry.error = error.reason;
-          save();
-          continue;
+          if (error.reason !== ALREADY_IN_PLAYLIST) {
+            entry.status = 'failed';
+            entry.error = error.reason;
+            save();
+            continue;
+          }
         }
         inPlaylist.add(videoId);
       }
+      delete entry.error;
       entry.status = 'inserted';
       save();
     }
 
     report();
+    if (searchesRanOut) return { job, status: 'quotaExhausted', resetsAt: quota.nextReset() };
     return { job, status: 'completed' };
   } catch (error) {
-    save();
+    try {
+      save();
+    } catch {
+      // Storage is failing too; the outcome below still reaches the user.
+    }
     if (error instanceof Halt) return { job, ...error.outcome };
-    return { job, status: 'error', message: error instanceof Error ? error.message : String(error) };
+    return { job, status: 'error', error };
+  } finally {
+    lock?.release();
   }
 }

@@ -39,6 +39,22 @@ export function buildReport(job: TransferJob): ReportRow[] {
   return rows;
 }
 
+/** Plain-language reasons for the YouTube errors a single track can hit. */
+export function failureReason(code: string | undefined): string {
+  switch (code) {
+    case undefined:
+      return '';
+    case 'videoNotFound':
+      return 'El video ya no está disponible en YouTube';
+    case 'forbidden':
+      return 'YouTube no permite agregar este video a una playlist';
+    case 'videoAlreadyInAnotherSeriesPlaylist':
+      return 'El video ya pertenece a una serie de otra playlist';
+    default:
+      return `Error de YouTube (${code})`;
+  }
+}
+
 const KIND_LABEL: Record<ReportKind, string> = {
   review: 'Revisar',
   notFound: 'No encontrado',
@@ -53,9 +69,17 @@ function csvField(value: string): string {
 
 /** CSV with a UTF-8 BOM so spreadsheet apps read accents correctly. */
 export function reportToCsv(rows: ReportRow[]): string {
-  const header = ['Estado', 'Artista', 'Título', 'Video elegido', 'Enlace al video', 'Búsqueda manual'];
+  const header = ['Estado', 'Artista', 'Título', 'Video elegido', 'Enlace al video', 'Búsqueda manual', 'Motivo'];
   const lines = rows.map((row) =>
-    [KIND_LABEL[row.kind], row.artist, row.title, row.videoTitle ?? '', row.videoUrl ?? '', row.searchUrl]
+    [
+      KIND_LABEL[row.kind],
+      row.artist,
+      row.title,
+      row.videoTitle ?? '',
+      row.videoUrl ?? '',
+      row.searchUrl,
+      failureReason(row.error),
+    ]
       .map(csvField)
       .join(','),
   );

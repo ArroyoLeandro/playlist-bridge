@@ -49,8 +49,8 @@ export class SpotifySource implements SourcePort {
   ) {}
 
   async listPlaylists(): Promise<SourcePlaylist[]> {
-    const me = await this.get<{ id: string }>(`${SPOTIFY_API}/me`);
-    const raw = await this.getAllPages<RawPlaylist>(`${SPOTIFY_API}/me/playlists?limit=50`);
+    const me = await this.get<{ id: string }>(`${SPOTIFY_API}/me`, 'account');
+    const raw = await this.getAllPages<RawPlaylist>(`${SPOTIFY_API}/me/playlists?limit=50`, 'account');
     return raw.map((playlist) => ({
       id: playlist.id,
       name: playlist.name,
@@ -64,6 +64,7 @@ export class SpotifySource implements SourcePort {
   async listTracks(playlistId: string): Promise<{ tracks: Track[]; skipped: SkippedItem[] }> {
     const rows = await this.getAllPages<RawPlaylistItem>(
       `${SPOTIFY_API}/playlists/${encodeURIComponent(playlistId)}/items?limit=100&additional_types=track`,
+      'playlist',
     );
     const tracks: Track[] = [];
     const skipped: SkippedItem[] = [];
@@ -89,26 +90,29 @@ export class SpotifySource implements SourcePort {
     return { tracks, skipped };
   }
 
-  private async getAllPages<T>(firstUrl: string): Promise<T[]> {
+  private async getAllPages<T>(firstUrl: string, context: RequestContext): Promise<T[]> {
     const all: T[] = [];
     let url: string | null = firstUrl;
     while (url) {
-      const page: Page<T> = await this.get<Page<T>>(url);
+      const page: Page<T> = await this.get<Page<T>>(url, context);
       all.push(...page.items);
       url = page.next;
     }
     return all;
   }
 
-  private async get<T>(url: string): Promise<T> {
+  private async get<T>(url: string, context: RequestContext): Promise<T> {
     const token = await this.tokens.accessToken();
     const response = await this.fetchFn(url, { headers: { Authorization: `Bearer ${token}` } });
     if (response.ok) return (await response.json()) as T;
-    throw await toError(response, () => this.tokens.invalidate());
+    throw await toError(response, context, () => this.tokens.invalidate());
   }
 }
 
-async function toError(response: Response, invalidate: () => void): Promise<Error> {
+/** Whether a request reads account data or one playlist: a 403 means different things. */
+type RequestContext = 'account' | 'playlist';
+
+async function toError(response: Response, context: RequestContext, invalidate: () => void): Promise<Error> {
   const text = await response.text().catch(() => '');
   if (response.status === 401) {
     invalidate();
@@ -117,8 +121,10 @@ async function toError(response: Response, invalidate: () => void): Promise<Erro
   if (response.status === 403 && text.includes('may not be registered')) {
     return new ApiError(403, 'userNotRegistered', text);
   }
-  if (response.status === 403) return new ApiError(403, 'playlistNotReadable', text);
-  if (response.status === 404) return new ApiError(404, 'playlistNotFound', text);
+  if (response.status === 403) {
+    return new ApiError(403, context === 'playlist' ? 'playlistNotReadable' : 'spotifyForbidden', text);
+  }
+  if (response.status === 404) return new ApiError(404, 'playlistOwnedBySpotify', text);
   if (response.status === 429 && text.includes('QUOTA_EXCEEDED')) {
     return new ApiError(429, 'spotifyQuotaExceeded', text);
   }

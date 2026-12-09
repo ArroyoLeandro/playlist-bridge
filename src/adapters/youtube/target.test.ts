@@ -125,3 +125,38 @@ describe('YouTubeTarget', () => {
     expect(error).toMatchObject({ status: 404, reason: 'videoNotFound' });
   });
 });
+
+describe('YouTubeTarget: error scope and retries', () => {
+  it('marks a removed video as a per-track failure', async () => {
+    const { fetchFn } = fakeApi(() => ({ status: 404, body: youtubeError(404, 'videoNotFound') }));
+    const error = await new YouTubeTarget(tokens, fetchFn, noWait).insert('PL9', 'v1').catch((e: unknown) => e);
+    expect(error).toMatchObject({ reason: 'videoNotFound', itemLevel: true });
+  });
+
+  it('marks a configuration error as a run-level failure', async () => {
+    const { fetchFn } = fakeApi(() => ({ status: 403, body: youtubeError(403, 'accessNotConfigured') }));
+    const error = await new YouTubeTarget(tokens, fetchFn, noWait).search('x').catch((e: unknown) => e);
+    expect(error).toMatchObject({ reason: 'accessNotConfigured', itemLevel: false });
+  });
+
+  it.each([
+    [503, 'backendError'],
+    [403, 'userRateLimitExceeded'],
+  ])('retries a transient %i %s', async (status, reason) => {
+    let attempts = 0;
+    const { fetchFn } = fakeApi(() => (++attempts === 1 ? { status, body: youtubeError(status, reason) } : { body: {} }));
+    await new YouTubeTarget(tokens, fetchFn, noWait).insert('PL9', 'v1');
+    expect(attempts).toBe(2);
+  });
+
+  it('lists every page of the user playlists', async () => {
+    const { fetchFn } = fakeApi((call) =>
+      new URL(call.url).searchParams.get('pageToken') === 'n2'
+        ? { body: { items: [{ id: 'P2', snippet: { title: 'Two' }, contentDetails: { itemCount: 3 } }] } }
+        : { body: { nextPageToken: 'n2', items: [{ id: 'P1', snippet: { title: 'One' }, contentDetails: { itemCount: 1 } }] } },
+    );
+    const result = await new YouTubeTarget(tokens, fetchFn, noWait).listOwnPlaylists();
+    expect(result.pages).toBe(2);
+    expect(result.playlists.map((p) => p.id)).toEqual(['P1', 'P2']);
+  });
+});

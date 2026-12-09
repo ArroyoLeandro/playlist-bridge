@@ -12,7 +12,6 @@ function fakeGis(reply: { access_token?: string; expires_in?: number; error?: st
         queueMicrotask(() => config.callback(reply));
       },
     }),
-    revoke: () => {},
   };
   return { gis, requests };
 }

@@ -54,6 +54,7 @@ export class CredentialsStore {
 }
 
 const JOB_PREFIX = 'pb.job.';
+const SEARCH_PREFIX = 'pb.search.';
 
 export class LocalProgressStore implements ProgressStore {
   constructor(private readonly local: KeyValueStore) {}
@@ -69,7 +70,15 @@ export class LocalProgressStore implements ProgressStore {
   }
 
   save(job: TransferJob): void {
-    this.local.set(JOB_PREFIX + job.sourcePlaylistId, JSON.stringify(job));
+    const key = JOB_PREFIX + job.sourcePlaylistId;
+    const value = JSON.stringify(job);
+    try {
+      this.local.set(key, value);
+    } catch {
+      // Storage full: progress matters more than cached searches, so drop those and try once more.
+      for (const cached of this.local.keys().filter((k) => k.startsWith(SEARCH_PREFIX))) this.local.remove(cached);
+      this.local.set(key, value);
+    }
   }
 
   remove(sourcePlaylistId: string): void {
@@ -84,8 +93,6 @@ export class LocalProgressStore implements ProgressStore {
       .filter((job): job is TransferJob => job !== null);
   }
 }
-
-const SEARCH_PREFIX = 'pb.search.';
 
 export class LocalSearchCache implements SearchCache {
   constructor(private readonly local: KeyValueStore) {}

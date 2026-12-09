@@ -109,3 +109,26 @@ function fakeStorage(initial: Record<string, string>): Storage {
     clear: () => data.clear(),
   };
 }
+
+describe('LocalProgressStore when storage is full', () => {
+  it('drops cached searches to make room for progress, which matters more', () => {
+    const base = createMemoryStore();
+    base.set('pb.search.a - b', '[]');
+    let full = true;
+    const store = {
+      ...base,
+      set: (key: string, value: string) => {
+        if (full && key.startsWith('pb.job.')) throw new DOMException('full', 'QuotaExceededError');
+        base.set(key, value);
+      },
+      remove: (key: string) => {
+        base.remove(key);
+        full = false;
+      },
+    };
+    const progress = new LocalProgressStore(store);
+    progress.save({ sourcePlaylistId: 'sp1', sourcePlaylistName: 'Mix', targetTitle: 'Mix', privacy: 'private', tracks: [], skipped: [] });
+    expect(progress.load('sp1')?.sourcePlaylistName).toBe('Mix');
+    expect(base.get('pb.search.a - b')).toBeNull();
+  });
+});

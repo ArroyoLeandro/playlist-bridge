@@ -98,7 +98,7 @@ describe('SpotifySource.listTracks', () => {
 
   it.each([
     [403, 'playlistNotReadable'],
-    [404, 'playlistNotFound'],
+    [404, 'playlistOwnedBySpotify'],
   ])('reports a refused playlist (%i) with reason %s', async (status, reason) => {
     const { fetchFn } = fakeApi({
       [`${API}/playlists/p9/items?limit=100&additional_types=track`]: {
@@ -138,5 +138,12 @@ describe('SpotifySource.listTracks', () => {
     await expect(new SpotifySource(tokens, fetchFn).listPlaylists()).rejects.toMatchObject({
       reason: 'spotifyQuotaExceeded',
     });
+  });
+});
+
+describe('SpotifySource: account-level refusals', () => {
+  it('does not blame a playlist when Spotify refuses the account itself', async () => {
+    const { fetchFn } = fakeApi({ [`${API}/me`]: { status: 403, body: { error: { status: 403, message: 'Forbidden' } } } });
+    await expect(new SpotifySource(tokens, fetchFn).listPlaylists()).rejects.toMatchObject({ reason: 'spotifyForbidden' });
   });
 });

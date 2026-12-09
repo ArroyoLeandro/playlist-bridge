@@ -47,10 +47,11 @@ describe('reportToCsv', () => {
   it('quotes fields, escapes quotes and neutralizes spreadsheet formulas', () => {
     const csv = reportToCsv(buildReport(job));
     const lines = csv.replace(/^﻿/, '').split('\r\n');
-    expect(lines[0]).toBe('"Estado","Artista","Título","Video elegido","Enlace al video","Búsqueda manual"');
+    expect(lines[0]).toBe('"Estado","Artista","Título","Video elegido","Enlace al video","Búsqueda manual","Motivo"');
     expect(lines[1]).toBe(
-      '"Revisar","Coldplay","Yellow, ""live""","Yellow (Live)","https://www.youtube.com/watch?v=v2","https://www.youtube.com/results?search_query=Coldplay%20-%20Yellow%2C%20%22live%22"',
+      '"Revisar","Coldplay","Yellow, ""live""","Yellow (Live)","https://www.youtube.com/watch?v=v2","https://www.youtube.com/results?search_query=Coldplay%20-%20Yellow%2C%20%22live%22",""',
     );
+    expect(lines[3]).toContain('"El video ya no está disponible en YouTube"');
     expect(lines[3]).toContain('"\'=cmd"');
     expect(csv.startsWith('﻿')).toBe(true);
   });

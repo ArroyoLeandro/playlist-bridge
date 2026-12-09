@@ -4,7 +4,9 @@ import { FakeYouTube } from '../test/fakeYouTube';
 import type { KeyValueStore, ProgressStore, SearchCache } from './ports';
 import type { Track, TransferJob, VideoCandidate } from './model';
 import { QuotaTracker } from './quota';
-import { createJob, runTransfer, searchQuery } from './transfer';
+import { ApiError } from './errors';
+import { createRunLock } from './runLock';
+import { createJob, retryFailed, runTransfer, searchQuery } from './transfer';
 
 const tracks: Track[] = [
   { id: 'a', title: 'Clocks', artists: ['Coldplay'], durationMs: 1 },
@@ -222,5 +224,95 @@ describe('runTransfer: per-track failures', () => {
     await runTransfer(newJob(), { ...deps(), onProgress: (p) => seen.push(`${p.done}/${p.total} ${p.current?.title ?? '-'}`) });
     expect(seen).toContain('0/4 Clocks');
     expect(seen.at(-1)).toBe('4/4 -');
+  });
+});
+
+describe('runTransfer: overlapping runs', () => {
+  it('refuses a second run of the same job while the first holds the lock, so nothing is inserted twice', async () => {
+    const many: Track[] = Array.from({ length: 20 }, (_, i) => ({
+      id: `t${i}`,
+      title: `Song ${i}`,
+      artists: ['Coldplay'],
+      durationMs: 1,
+    }));
+    const bigCatalog: Record<string, VideoCandidate[]> = Object.fromEntries(
+      many.map((t, i) => [`Coldplay - ${t.title}`, [topic(`v${i}`, t.title)]]),
+    );
+    youtube = new FakeYouTube(bigCatalog);
+    deps().progress.save(newJob(many));
+
+    const first = runTransfer(deps().progress.load('sp1')!, { ...deps(), lock: createRunLock(device, 'sp1', 'tabA', () => clock.getTime()) });
+    const second = runTransfer(deps().progress.load('sp1')!, { ...deps(), lock: createRunLock(device, 'sp1', 'tabB', () => clock.getTime()) });
+    const [a, b] = await Promise.all([first, second]);
+
+    expect(a.status).toBe('completed');
+    expect(b.status).toBe('busy');
+    const ids = youtube.videoIdsIn('PL1');
+    expect(ids).toHaveLength(20);
+    expect(new Set(ids).size).toBe(20);
+    expect(new Set(youtube.searches).size).toBe(youtube.searches.length);
+  });
+});
+
+describe('runTransfer: errors that are not about one track', () => {
+  it('stops the run on a configuration error instead of failing every track', async () => {
+    youtube.search = async () => {
+      throw new ApiError(403, 'accessNotConfigured', 'YouTube Data API has not been used in project');
+    };
+    const outcome = await runTransfer(newJob(), deps());
+
+    expect(outcome.status).toBe('error');
+    expect(outcome.status === 'error' && outcome.error).toBeInstanceOf(ApiError);
+    expect(outcome.job.tracks.map((t) => t.status)).toEqual(['pending', 'pending', 'pending', 'pending']);
+  });
+
+  it('counts a video that is already in the playlist as inserted', async () => {
+    youtube.insert = async () => {
+      throw new ApiError(409, 'videoAlreadyInPlaylist', 'already there');
+    };
+    const outcome = await runTransfer(newJob(tracks.slice(0, 1)), deps());
+    expect(outcome.job.tracks[0]?.status).toBe('inserted');
+  });
+
+  it('lets the user retry failed tracks in a later run', async () => {
+    youtube.unavailableVideos.add('vYellow');
+    const first = await runTransfer(newJob(), deps());
+    expect(first.job.tracks[1]?.status).toBe('failed');
+
+    youtube.unavailableVideos.clear();
+    const retried = await runTransfer(retryFailed(first.job), deps());
+
+    expect(retried.job.tracks[1]?.status).toBe('inserted');
+    expect(youtube.videoIdsIn('PL1')).toEqual(['vClocks', 'vFixYou', 'vYellow']);
+    // The match was kept, so the retry did not search again.
+    expect(youtube.searches.filter((q) => q === 'Coldplay - Yellow')).toHaveLength(1);
+  });
+});
+
+describe('runTransfer: search bucket spent', () => {
+  it('still inserts later tracks whose search is cached, then reports the quota', async () => {
+    deps().cache.set('Coldplay - Fix You', catalog['Coldplay - Fix You']!);
+    youtube.searchBudget = 1;
+
+    const outcome = await runTransfer(newJob(), deps());
+
+    expect(outcome.status).toBe('quotaExhausted');
+    expect(youtube.videoIdsIn('PL1')).toEqual(['vClocks', 'vFixYou']);
+    expect(outcome.job.tracks.map((t) => t.status)).toEqual(['inserted', 'pending', 'inserted', 'pending']);
+  });
+});
+
+describe('runTransfer: storage failures', () => {
+  it('returns an error outcome instead of throwing when progress cannot be saved', async () => {
+    const outcome = await runTransfer(newJob(), {
+      ...deps(),
+      progress: {
+        load: () => null,
+        save: () => {
+          throw new DOMException('full', 'QuotaExceededError');
+        },
+      },
+    });
+    expect(outcome.status).toBe('error');
   });
 });

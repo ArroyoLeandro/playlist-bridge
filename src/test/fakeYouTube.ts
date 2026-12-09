@@ -34,7 +34,7 @@ export class FakeYouTube implements TargetPort {
 
   async insert(playlistId: string, videoId: string): Promise<void> {
     if (this.insertBudget <= 0) throw new QuotaExceededError('units');
-    if (this.unavailableVideos.has(videoId)) throw new ApiError(404, 'videoNotFound', 'Video not found');
+    if (this.unavailableVideos.has(videoId)) throw new ApiError(404, 'videoNotFound', 'Video not found', true);
     this.insertBudget -= 1;
     const playlist = this.playlists.get(playlistId);
     if (!playlist) throw new ApiError(404, 'playlistNotFound', 'Playlist not found');

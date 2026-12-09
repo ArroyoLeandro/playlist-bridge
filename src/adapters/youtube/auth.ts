@@ -26,7 +26,6 @@ export interface GoogleOAuth2 {
     callback: (response: TokenResponse) => void;
     error_callback?: (error: { type: string; message?: string }) => void;
   }): TokenClient;
-  revoke(token: string, done?: () => void): void;
 }
 
 declare global {
@@ -117,9 +116,7 @@ export class YouTubeAuth {
     if (token) this.tokens.write({ ...token, expiresAt: 0 });
   }
 
-  disconnect(oauth2?: GoogleOAuth2): void {
-    const token = this.tokens.read();
-    if (token?.accessToken && oauth2) oauth2.revoke(token.accessToken);
+  disconnect(): void {
     this.tokens.clear();
   }
 

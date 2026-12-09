@@ -96,7 +96,9 @@ export class SpotifyAuth {
     if (!token.refreshToken) throw new AuthRequiredError('spotify');
     try {
       await this.requestToken({ grant_type: 'refresh_token', refresh_token: token.refreshToken }, token.refreshToken);
-    } catch {
+    } catch (error) {
+      // Only drop the refresh token when Spotify rejected it; a network failure can be retried.
+      if (!(error instanceof SpotifyAuthError)) throw error;
       this.tokens.write({ accessToken: '', expiresAt: 0 });
       throw new AuthRequiredError('spotify');
     }

@@ -18,10 +18,15 @@ export class AuthRequiredError extends Error {
 
 /** Any other API failure, with the platform's reason code when there is one. */
 export class ApiError extends Error {
+  /**
+   * @param itemLevel true when only this one item failed (for example, a video that was
+   * removed); false when the whole run should stop (configuration, server or network trouble).
+   */
   constructor(
     readonly status: number,
     readonly reason: string,
     message: string,
+    readonly itemLevel = false,
   ) {
     super(message);
     this.name = 'ApiError';

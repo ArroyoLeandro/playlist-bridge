@@ -516,6 +516,9 @@ small.error {
 
 .target-settings {
   margin: 1rem 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
 }
 
 .existing {
@@ -664,4 +667,9 @@ th {
     scroll-behavior: auto !important;
     transition: none !important;
   }
+}
+
+.reason {
+  display: block;
+  color: var(--muted);
 }

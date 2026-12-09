@@ -6,8 +6,17 @@ import type { FetchFn } from '../http/fetchWithRetry';
 
 export const YOUTUBE_API = 'https://www.googleapis.com/youtube/v3';
 const SEARCH_RESULTS = 5;
-/** Waits before retrying a short-term rateLimitExceeded. */
-const RATE_LIMIT_BACKOFF_MS = [2000, 4000, 8000];
+/** Waits before retrying a transient failure (rate limits, server errors). */
+const RETRY_BACKOFF_MS = [2000, 4000, 8000];
+const TRANSIENT_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded', 'backendError', 'internalError']);
+/** Insert failures that concern one video only: the run moves on to the next track. */
+const ITEM_LEVEL_REASONS = new Set([
+  'videoNotFound',
+  'forbidden',
+  'videoAlreadyInPlaylist',
+  'videoAlreadyInAnotherSeriesPlaylist',
+  'invalidResourceType',
+]);
 
 export interface YouTubeTokens {
   /** Throws AuthRequiredError when there is no valid token. */
@@ -102,16 +111,29 @@ export class YouTubeTarget implements TargetPort {
     return { videos, pages };
   }
 
-  /** The user's own playlists (first 50), to resume into an existing one. Costs 1 unit. */
-  async listOwnPlaylists(): Promise<OwnPlaylist[]> {
-    const body = await this.request<{
-      items?: { id: string; snippet?: { title?: string }; contentDetails?: { itemCount?: number } }[];
-    }>('units', 'GET', 'playlists', { part: 'snippet,contentDetails', mine: 'true', maxResults: '50' });
-    return (body.items ?? []).map((item) => ({
-      id: item.id,
-      title: decodeEntities(item.snippet?.title ?? ''),
-      itemCount: item.contentDetails?.itemCount ?? 0,
-    }));
+  /** The user's own playlists, to resume into an existing one. Costs 1 unit per page of 50. */
+  async listOwnPlaylists(): Promise<{ playlists: OwnPlaylist[]; pages: number }> {
+    const playlists: OwnPlaylist[] = [];
+    let pages = 0;
+    let pageToken: string | undefined;
+    do {
+      const params: Record<string, string> = { part: 'snippet,contentDetails', mine: 'true', maxResults: '50' };
+      if (pageToken) params.pageToken = pageToken;
+      const body = await this.request<{
+        nextPageToken?: string;
+        items?: { id: string; snippet?: { title?: string }; contentDetails?: { itemCount?: number } }[];
+      }>('units', 'GET', 'playlists', params);
+      pages += 1;
+      for (const item of body.items ?? []) {
+        playlists.push({
+          id: item.id,
+          title: decodeEntities(item.snippet?.title ?? ''),
+          itemCount: item.contentDetails?.itemCount ?? 0,
+        });
+      }
+      pageToken = body.nextPageToken;
+    } while (pageToken);
+    return { playlists, pages };
   }
 
   private async request<T>(
@@ -130,8 +152,8 @@ export class YouTubeTarget implements TargetPort {
 
       const error = (await response.json().catch(() => ({}))) as YouTubeErrorBody;
       const reason = error.error?.errors?.[0]?.reason ?? `http${response.status}`;
-      const backoff = RATE_LIMIT_BACKOFF_MS[attempt];
-      if (reason === 'rateLimitExceeded' && backoff !== undefined) {
+      const backoff = RETRY_BACKOFF_MS[attempt];
+      if ((TRANSIENT_REASONS.has(reason) || response.status >= 500) && backoff !== undefined) {
         await this.sleep(backoff);
         continue;
       }
@@ -142,7 +164,7 @@ export class YouTubeTarget implements TargetPort {
         this.tokens.invalidate();
         throw new AuthRequiredError('youtube');
       }
-      throw new ApiError(response.status, reason, error.error?.message ?? reason);
+      throw new ApiError(response.status, reason, error.error?.message ?? reason, ITEM_LEVEL_REASONS.has(reason));
     }
   }
 }

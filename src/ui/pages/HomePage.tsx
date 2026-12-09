@@ -3,16 +3,25 @@ import { type Credentials, isValidGoogleClientId, isValidSpotifyClientId } from 
 import { loadGis } from '../../adapters/youtube/auth';
 import type { OwnPlaylist } from '../../adapters/youtube/target';
 import { createServices, credentialsStore, type Services } from '../../app/services';
-import { ApiError, AuthRequiredError } from '../../core/errors';
+import { QuotaExceededError } from '../../core/errors';
 import { estimateTransfer } from '../../core/estimate';
 import type { Privacy, SourcePlaylist, TransferJob } from '../../core/model';
 import { DAILY_LIMITS } from '../../core/quota';
-import { createJob, runTransfer, searchQuery, type TransferOutcome, type TransferProgress } from '../../core/transfer';
+import {
+  createJob,
+  isFinished,
+  retryFailed,
+  runTransfer,
+  searchQuery,
+  type TransferOutcome,
+  type TransferProgress,
+} from '../../core/transfer';
 import { ConnectionBadge } from '../components/ConnectionBadge';
 import { CredentialsForm } from '../components/CredentialsForm';
 import { DayPlan } from '../components/DayPlan';
 import { PlaylistPicker } from '../components/PlaylistPicker';
 import { Report } from '../components/Report';
+import { describeError } from '../errors';
 import { formatNumber, quotaMessage } from '../format';
 
 const PRIVACY_LABEL: Record<Privacy, string> = {
@@ -20,33 +29,6 @@ const PRIVACY_LABEL: Record<Privacy, string> = {
   unlisted: 'No listada (quien tenga el enlace)',
   public: 'Pública',
 };
-
-/** Turns a failure into a sentence that says what happened and what to do. */
-export function describeError(error: unknown): string {
-  if (error instanceof AuthRequiredError) {
-    return error.platform === 'spotify'
-      ? 'La sesión de Spotify venció. Conecta Spotify otra vez.'
-      : 'La sesión de YouTube venció (dura una hora). Conecta YouTube otra vez.';
-  }
-  if (error instanceof ApiError) {
-    switch (error.reason) {
-      case 'playlistNotReadable':
-        return 'Spotify no deja leer esta playlist. Una app en modo de desarrollo solo puede leer las playlists que creaste tú. Para copiar una ajena, crea una playlist propia en Spotify, agrégale esas canciones y elígela aquí.';
-      case 'playlistNotFound':
-        return 'Spotify no entrega las canciones de esta playlist. Las playlists hechas por Spotify (editoriales o generadas, como Descubrimiento semanal) no están disponibles para apps en modo de desarrollo. Copia sus canciones a una playlist propia y elígela aquí.';
-      case 'userNotRegistered':
-        return 'Tu cuenta de Spotify no está registrada en tu app. En developer.spotify.com abre la app, entra en User Management y agrega el correo de tu cuenta de Spotify.';
-      case 'spotifyQuotaExceeded':
-        return 'Tu cuenta de desarrollador de Spotify llegó a su límite de uso. Vuelve a intentarlo en unas horas.';
-      default:
-        return `La API respondió con un error (${error.status}, ${error.reason}). Vuelve a intentarlo; si se repite, revisa la configuración en la guía.`;
-    }
-  }
-  if (error instanceof TypeError) {
-    return 'No hubo respuesta del servidor. Revisa tu conexión a internet y vuelve a intentarlo.';
-  }
-  return error instanceof Error ? error.message : String(error);
-}
 
 function outcomeMessage(outcome: TransferOutcome): string {
   switch (outcome.status) {
@@ -60,8 +42,10 @@ function outcomeMessage(outcome: TransferOutcome): string {
         : 'La sesión de Spotify venció. Conecta Spotify otra vez.';
     case 'stopped':
       return 'Copia pausada. El progreso está guardado; sigue cuando quieras.';
+    case 'busy':
+      return 'Esta copia ya está en marcha en otra pestaña, o todavía se está deteniendo. Espera unos segundos y vuelve a intentarlo.';
     case 'error':
-      return `La copia se cortó: ${outcome.message}. El progreso está guardado; vuelve a intentarlo.`;
+      return `La copia se detuvo. ${describeError(outcome.error)}`;
   }
 }
 
@@ -111,6 +95,10 @@ export function HomePage() {
   const [progress, setProgress] = useState<TransferProgress | null>(null);
   const [outcome, setOutcome] = useState<TransferOutcome | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const selectionRef = useRef(0);
+  const tabId = useMemo(() => crypto.randomUUID(), []);
+  // Leaving the page stops the run; its lock then frees the job for the next run.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const spotifyState = services?.spotifyAuth.state() ?? 'disconnected';
   const youtubeState = services?.youtubeAuth.state() ?? 'disconnected';
@@ -155,6 +143,7 @@ export function HomePage() {
 
   async function selectPlaylist(playlist: SourcePlaylist) {
     if (!services || running) return;
+    const request = ++selectionRef.current;
     setSelected(playlist);
     setOutcome(null);
     setProgress(null);
@@ -169,15 +158,19 @@ export function HomePage() {
     setBusy('tracks');
     try {
       const { tracks, skipped } = await services.spotify.listTracks(playlist.id);
+      // The user may have picked another playlist while this one loaded.
+      if (request !== selectionRef.current) return;
       setJob(createJob(playlist, tracks, skipped, { title: playlist.name, privacy: 'private' }));
     } catch (error) {
-      setPickError(describeError(error));
+      if (request === selectionRef.current) setPickError(describeError(error));
     } finally {
-      setBusy(null);
+      if (request === selectionRef.current) setBusy(null);
     }
   }
 
   function resumeSaved(saved: TransferJob) {
+    selectionRef.current += 1;
+    setBusy(null);
     setSelected(null);
     setJob(saved);
     setOutcome(null);
@@ -195,37 +188,49 @@ export function HomePage() {
     setBusy('ownPlaylists');
     try {
       services.quota.spend('listItems');
-      setOwnPlaylists(await services.youtube.listOwnPlaylists());
+      const { playlists: found, pages } = await services.youtube.listOwnPlaylists();
+      for (let page = 1; page < pages; page++) services.quota.spend('listItems');
+      setOwnPlaylists(found);
     } catch (error) {
-      setPickError(describeError(error));
+      if (error instanceof QuotaExceededError) {
+        services.quota.markExhausted(error.bucket);
+        setPickError(quotaMessage(services.quota.nextReset()));
+      } else {
+        setPickError(describeError(error));
+      }
     } finally {
       setBusy(null);
       refresh();
     }
   }
 
-  async function start() {
-    if (!services || !job) return;
+  async function start(jobToRun: TransferJob | null = job) {
+    if (!services || !jobToRun) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setRunning(true);
     setOutcome(null);
-    services.progress.save(job);
-    const result = await runTransfer(job, {
-      target: services.youtube,
-      quota: services.quota,
-      progress: services.progress,
-      cache: services.cache,
-      signal: controller.signal,
-      onProgress: (p) => {
-        setProgress(p);
-        refresh();
-      },
-    });
-    setJob({ ...result.job });
-    setOutcome(result);
-    setRunning(false);
-    refresh();
+    try {
+      const result = await runTransfer(jobToRun, {
+        target: services.youtube,
+        quota: services.quota,
+        progress: services.progress,
+        cache: services.cache,
+        lock: services.lockFor(jobToRun.sourcePlaylistId, tabId),
+        signal: controller.signal,
+        onProgress: (p) => {
+          setProgress(p);
+          refresh();
+        },
+      });
+      setJob({ ...result.job });
+      setOutcome(result);
+    } catch (error) {
+      setOutcome({ job: jobToRun, status: 'error', error });
+    } finally {
+      setRunning(false);
+      refresh();
+    }
   }
 
   function forget(saved: TransferJob) {
@@ -236,7 +241,8 @@ export function HomePage() {
     refresh();
   }
 
-  const pendingTracks = job ? job.tracks.filter((t) => t.status === 'pending' || t.status === 'matched') : [];
+  const pendingTracks = job ? job.tracks.filter((t) => !isFinished(t)) : [];
+  const failedCount = job ? job.tracks.filter((t) => t.status === 'failed').length : 0;
   const cachedSearches = services
     ? pendingTracks.filter((t) => t.match || services.cache.get(searchQuery(t.track)) !== undefined).length
     : 0;
@@ -325,14 +331,17 @@ export function HomePage() {
           <h2>Elegir playlist</h2>
           {savedJobs.length > 0 && (
             <div className="saved-jobs">
-              <h3>Copias en curso en este navegador</h3>
+              <h3>Copias guardadas en este navegador</h3>
               <ul>
                 {savedJobs.map((saved) => {
-                  const finished = saved.tracks.filter((t) => !['pending', 'matched'].includes(t.status)).length;
+                  const finished = saved.tracks.filter(isFinished).length;
                   return (
                     <li key={saved.sourcePlaylistId}>
                       <span>
-                        <strong>{saved.sourcePlaylistName}</strong> · {finished} de {saved.tracks.length}
+                        <strong>{saved.sourcePlaylistName}</strong> ·{' '}
+                        {finished === saved.tracks.length
+                          ? 'terminada'
+                          : `${finished} de ${saved.tracks.length} procesadas`}
                       </span>
                       <button type="button" className="button small" onClick={() => resumeSaved(saved)} disabled={running}>
                         Abrir
@@ -419,7 +428,7 @@ export function HomePage() {
                   ).
                 </p>
               ) : (
-                <div className="target-settings">
+                <fieldset className="target-settings" disabled={running}>
                   <label className="field">
                     <span>Nombre de la playlist en YouTube</span>
                     <input
@@ -476,7 +485,7 @@ export function HomePage() {
                       </select>
                     )}
                   </details>
-                </div>
+                </fieldset>
               )}
 
               {youtubeState !== 'connected' && (
@@ -488,14 +497,26 @@ export function HomePage() {
                     Pausar
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    className="button primary"
-                    onClick={start}
-                    disabled={youtubeState !== 'connected' || pendingTracks.length === 0 || !job.targetTitle.trim()}
-                  >
-                    {started ? 'Seguir copiando' : 'Copiar a YouTube'}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="button primary"
+                      onClick={() => start()}
+                      disabled={youtubeState !== 'connected' || pendingTracks.length === 0 || !job.targetTitle.trim()}
+                    >
+                      {started ? 'Seguir copiando' : 'Copiar a YouTube'}
+                    </button>
+                    {failedCount > 0 && (
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => start(retryFailed(job))}
+                        disabled={youtubeState !== 'connected'}
+                      >
+                        Reintentar las que fallaron ({failedCount})
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
 
