@@ -1,6 +1,6 @@
 import type { KeyValueStore } from '../core/ports';
 
-export function createMemoryStore(): KeyValueStore & { keys(): string[] } {
+export function createMemoryStore(): KeyValueStore {
   const data = new Map<string, string>();
   return {
     get: (key) => data.get(key) ?? null,
