@@ -48,7 +48,7 @@ Test seams (from S19/S20): `scoreCandidates` (match), `QuotaTracker` (quota), `f
 | T9 UI flow (credentials, connect, pick, preview, transfer, report/CSV) | S10-S17 | inline | done | 912b146 (estimate + CSV, RED module missing then GREEN), a33bd7e (UI); headless Chrome render of /, /guia, /privacidad with no console/CSP errors |
 | T10 Setup guide + privacy pages | S9, S18 | inline | done | a33bd7e |
 | T11 vercel.json CSP/headers + README | S5, S6, S21 | inline | done | ac17180; `npm run preview` serves the same headers (curl checked) |
-| T12 Final verification (tests, build, CSP, network check) | all | inline | pending | |
+| T12 Final verification (tests, build, CSP, network check) | all | delegated verifier | partial | Verifier: D1-D5 found, fixed in 485842b, recheck FIXED; residual stale-copy fixed in ed63704; 118/118 tests, build OK. Pending: real run with credentials + DevTools network check (owner); native review blocked by budget (L13). |
 
 Route evidence: no Writer trigger reason (units are sequential and share the domain core); parent writes inline.
 
@@ -154,4 +154,7 @@ Route evidence: no Writer trigger reason (units are sequential and share the dom
 - **L9** Risk: item 2 (security: OAuth PKCE, token storage, CSP). Independent verifier launched for T12.
 - **L10** Independent verifier (T12): 94/94 tests, build OK, CSP covers exactly the called hosts, PKCE/state/storage correct. Findings: D1 blocker (two overlapping runs insert duplicates: no abort on unmount, no cross-tab lock), D2 (config errors fail every track and burn the search bucket; failed tracks never retried; reason not shown), D3 (storage write error leaves UI stuck), D4 (stale playlist load shows the wrong job), D5 (raw English messages; voseo in index.html), nits D6-D8.
 - **L11** Correction batch 485842b fixes D1-D5 plus D6 (refresh kept on network error), D7 (revoke removed: unknown host, tokens die with the tab), D8 (403 on /me, paginated own playlists, settings disabled during a run, cached matches inserted after the search bucket runs out, path-limited connect-src, finished jobs labelled). Regression tests added from the verifier's probes; 117/117 green, build OK, preview CSP render clean. Recheck limited to D1-D5 launched.
-- Next: recheck result, then RDD assess.
+- **L12** Recheck of 485842b: D1, D2, D3, D5 FIXED; D4 FIXED with a stuck "Leyendo…" status nit, fixed in ed63704. Residual from the recheck, also fixed in ed63704 with a regression test: a stale in-memory copy of a job run from another tab created a second playlist; the engine now adopts the saved progress after taking the lock, and "retry failed" became a run option. Accepted residuals: the lock renews only on saves (a single step stalled over 120 s could let another tab take over) and acquire is read-write-read, not atomic.
+- **L13** RDD on (global). `gentle-ai review assess --base-ref 60fd9f9 --committed-only --escalate-item 2` → risk high, review_due true. START stopped with `lens_context_budget_exceeded` (7,173 changed lines in one candidate); no authority created. Route: review smaller candidates commit by commit; awaiting owner decision on that cost.
+- Risk: item 2 (security: PKCE, GIS tokens, token storage, CSP) and item 4 (concurrency: per-job run lock).
+- Next: owner decides on per-commit native review; owner sets REPO_URL, adds screenshots, runs a real copy and checks DevTools.
