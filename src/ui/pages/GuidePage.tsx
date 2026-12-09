@@ -1,13 +1,23 @@
+import { useState } from 'react';
 import { spotifyRedirectUri } from '../../adapters/spotify/auth';
 import { YOUTUBE_SCOPE } from '../../adapters/youtube/auth';
 import { routePath } from '../../app/router';
 import { CopyField } from '../components/CopyField';
 import { InternalLink } from '../components/Layout';
 
-function Screenshot({ caption }: { caption: string }) {
+/**
+ * A screenshot stored at public/guia/<file>. Until the file exists, a dashed placeholder
+ * shows where it goes.
+ */
+function Screenshot({ file, caption }: { file: string; caption: string }) {
+  const [missing, setMissing] = useState(false);
   return (
     <figure className="shot-placeholder">
-      <div aria-hidden="true">Captura pendiente</div>
+      {missing ? (
+        <div aria-hidden="true">Captura pendiente: public/guia/{file}</div>
+      ) : (
+        <img src={`/guia/${file}`} alt={caption} loading="lazy" onError={() => setMissing(true)} />
+      )}
       <figcaption>{caption}</figcaption>
     </figure>
   );
@@ -56,18 +66,18 @@ export function GuidePage() {
               developer.spotify.com/dashboard
             </a>{' '}
             con tu cuenta de Spotify y acepta los términos si es la primera vez.
-            <Screenshot caption="Panel de Spotify for Developers, con el botón Create app" />
+            <Screenshot file="spotify-1-dashboard.png" caption="Panel de Spotify for Developers, con el botón Create app" />
           </li>
           <li>
             Pulsa <strong>Create app</strong>. Completa nombre y descripción (por ejemplo «Copiar a YouTube»). En{' '}
             <strong>Redirect URIs</strong> pega la Redirect URI de arriba y pulsa <strong>Add</strong>. En «Which API/SDKs
             are you planning to use?» marca <strong>Web API</strong>. Acepta los términos y pulsa <strong>Save</strong>.
-            <Screenshot caption="Formulario Create app con la Redirect URI agregada y Web API marcada" />
+            <Screenshot file="spotify-2-create-app.png" caption="Formulario Create app con la Redirect URI agregada y Web API marcada" />
           </li>
           <li>
             En la página de la app abre <strong>Settings</strong> y copia el <strong>Client ID</strong> (32 letras y
             números). No necesitas el Client secret: no lo pegues en ningún lado.
-            <Screenshot caption="Settings de la app, con el Client ID visible" />
+            <Screenshot file="spotify-3-client-id.png" caption="Settings de la app, con el Client ID visible" />
           </li>
           <li>
             Como dueño de la app ya tienes acceso. Si alguien más va a usar tu Client ID, agrégalo en{' '}
@@ -92,31 +102,31 @@ export function GuidePage() {
             </a>{' '}
             y crea un proyecto nuevo (por ejemplo «copiar-playlists»). La API de YouTube no cobra: tiene una cuota diaria
             gratuita.
-            <Screenshot caption="Pantalla Nuevo proyecto en Google Cloud Console" />
+            <Screenshot file="google-1-new-project.png" caption="Pantalla Nuevo proyecto en Google Cloud Console" />
           </li>
           <li>
             Con el proyecto elegido, ve a <strong>APIs y servicios → Biblioteca</strong>, busca{' '}
             <strong>YouTube Data API v3</strong> y pulsa <strong>Habilitar</strong>.
-            <Screenshot caption="YouTube Data API v3 en la biblioteca, con el botón Habilitar" />
+            <Screenshot file="google-2-enable-api.png" caption="YouTube Data API v3 en la biblioteca, con el botón Habilitar" />
           </li>
           <li>
             Ve a <strong>Google Auth Platform</strong> (en algunos menús figura como «Pantalla de consentimiento de
             OAuth») y pulsa <strong>Comenzar</strong>. Escribe un nombre de app y tu correo de asistencia, elige{' '}
             <strong>Externo</strong> como público, completa el correo de contacto y crea la configuración.
-            <Screenshot caption="Configuración de Google Auth Platform con el público Externo elegido" />
+            <Screenshot file="google-3-auth-platform.png" caption="Configuración de Google Auth Platform con el público Externo elegido" />
           </li>
           <li>
             En <strong>Público</strong>, deja el estado de publicación en <strong>Prueba</strong> y, en{' '}
             <strong>Usuarios de prueba</strong>, agrega tu correo de Google. Solo los usuarios de prueba pueden conectar
             la app.
-            <Screenshot caption="Sección Público con tu correo en Usuarios de prueba" />
+            <Screenshot file="google-4-test-users.png" caption="Sección Público con tu correo en Usuarios de prueba" />
           </li>
           <li>
             En <strong>Clientes</strong>, pulsa <strong>Crear cliente</strong> y elige el tipo{' '}
             <strong>Aplicación web</strong>. En <strong>Orígenes autorizados de JavaScript</strong> agrega el origen de
             arriba. No hace falta agregar URIs de redireccionamiento. Pulsa <strong>Crear</strong> y copia el{' '}
             <strong>ID de cliente</strong> (termina en .apps.googleusercontent.com). El secreto del cliente no se usa.
-            <Screenshot caption="Formulario Crear cliente de tipo Aplicación web con el origen autorizado" />
+            <Screenshot file="google-5-create-client.png" caption="Formulario Crear cliente de tipo Aplicación web con el origen autorizado" />
           </li>
         </ol>
         <p>
@@ -124,7 +134,7 @@ export function GuidePage() {
           prueba y Google no la revisó. Pulsa <strong>Continuar</strong> y acepta el permiso para administrar tu cuenta de
           YouTube (<code>{YOUTUBE_SCOPE}</code>), que hace falta para crear la playlist y agregarle videos.
         </p>
-        <Screenshot caption="Aviso Google no verificó esta app, con el enlace Continuar" />
+        <Screenshot file="google-6-unverified-warning.png" caption="Aviso Google no verificó esta app, con el enlace Continuar" />
       </section>
 
       <section>

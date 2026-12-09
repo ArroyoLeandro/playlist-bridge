@@ -642,6 +642,14 @@ th {
   font-weight: 600;
 }
 
+.shot-placeholder img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
 .shot-placeholder figcaption {
   font-size: 0.85rem;
   color: var(--muted);
