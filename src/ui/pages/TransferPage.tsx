@@ -24,7 +24,7 @@ import { PlaylistPicker } from '../components/PlaylistPicker';
 import { Report } from '../components/Report';
 import { Stepper } from '../components/Stepper';
 import { describeError } from '../errors';
-import { formatNumber, quotaMessage } from '../format';
+import { formatCountdown, formatNumber, formatTime, quotaMessage, resetDay } from '../format';
 import { firstStep, reachableSteps, type Step } from '../wizard';
 
 const PRIVACY_LABEL: Record<Privacy, string> = {
@@ -52,7 +52,7 @@ function outcomeMessage(outcome: TransferOutcome): string {
   }
 }
 
-export function CopyPage() {
+export function TransferPage() {
   const store = useMemo(() => credentialsStore(), []);
   const [credentials, setCredentials] = useState<Credentials>(() => store.load());
   const credentialsOk =
@@ -282,6 +282,7 @@ export function CopyPage() {
       })
     : null;
   const started = Boolean(job?.targetPlaylistId);
+  const resetAt = services ? services.quota.nextReset() : null;
   const done = job ? job.tracks.length - pendingTracks.length : 0;
 
   const doneSteps: Step[] = [];
@@ -302,7 +303,7 @@ export function CopyPage() {
   return (
     <div className="copy-page">
       <header className="page-head">
-        <h1>Copiar una playlist</h1>
+        <h1>Pasar una playlist a YouTube</h1>
         <Stepper current={step} reachable={reachable} done={doneSteps} onOpen={openStep} />
       </header>
 
@@ -475,10 +476,10 @@ export function CopyPage() {
           <>
             <div className="panel-head">
               <h2 id="step-title" ref={headingRef} tabIndex={-1}>
-                Revisa y copia
+                Revisa y empieza
               </h2>
               <p className="panel-lead">
-                Elige cómo se llama la copia en YouTube y mira cuánto de la cuota diaria necesita.
+                Elige cómo se llama la playlist en YouTube y mira cuántos días de cuota necesita.
               </p>
             </div>
 
@@ -602,7 +603,7 @@ export function CopyPage() {
                         onClick={() => start()}
                         disabled={youtubeState !== 'connected' || pendingTracks.length === 0 || !job.targetTitle.trim()}
                       >
-                        {started ? 'Seguir copiando' : 'Copiar a YouTube'}
+                        {started ? 'Continuar donde quedó' : 'Pasar a YouTube'}
                       </button>
                       {failedCount > 0 && (
                         <button
@@ -642,19 +643,29 @@ export function CopyPage() {
 
               <aside className="quota-card" aria-labelledby="quota-title">
                 <h3 id="quota-title">Cuota de YouTube</h3>
+                {resetAt && (
+                  <div className="reset-clock" role="timer">
+                    <span className="reset-label">Se renueva en</span>
+                    <strong>{formatCountdown(resetAt.getTime() - Date.now())}</strong>
+                    <span className="reset-label">
+                      {resetDay(resetAt)} a las {formatTime(resetAt)}, hora de tu zona
+                    </span>
+                  </div>
+                )}
+                <p className="figures-caption">Esta playlist necesita</p>
                 <dl className="figures">
                   <div>
                     <dt>Búsquedas</dt>
                     <dd>
                       {formatNumber(plan.searchesRequired)}
-                      <small>de {formatNumber(remaining.search)} libres hoy</small>
+                      <small>quedan {formatNumber(remaining.search)} hoy</small>
                     </dd>
                   </div>
                   <div>
                     <dt>Unidades</dt>
                     <dd>
                       {formatNumber(plan.unitsRequired)}
-                      <small>de {formatNumber(remaining.units)} libres hoy</small>
+                      <small>quedan {formatNumber(remaining.units)} hoy</small>
                     </dd>
                   </div>
                   <div>
@@ -667,7 +678,7 @@ export function CopyPage() {
                 </dl>
                 <DayPlan tracksPerDay={plan.tracksPerDay} />
                 <p className="hint">
-                  YouTube da 100 búsquedas y 10.000 unidades por día; agregar un video cuesta 50. Se renueva a la
+                  YouTube da 100 búsquedas y 10.000 unidades por día; agregar un video cuesta 50. Todo se renueva a la
                   medianoche del Pacífico. La cuenta es de este navegador: si usaste tu proyecto de Google desde otro
                   lado, YouTube puede cortar antes.
                 </p>

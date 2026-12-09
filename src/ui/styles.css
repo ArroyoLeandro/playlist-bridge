@@ -1249,6 +1249,36 @@ div.notice p {
   background: var(--bg);
 }
 
+.reset-clock {
+  display: grid;
+  gap: 0.1rem;
+  margin-bottom: 1.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  background: var(--brand-soft);
+}
+
+.reset-clock strong {
+  color: var(--brand-1);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.reset-label {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.figures-caption {
+  margin: 0 0 0.5rem;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .quota-card .hint {
   margin: 0;
   font-size: 13px;

@@ -4,7 +4,7 @@ export const STEP_LABELS: Record<Step, string> = {
   1: 'Credenciales',
   2: 'Cuentas',
   3: 'Playlist',
-  4: 'Copia',
+  4: 'Revisión',
 };
 
 /** Progress across the copy wizard. Steps already reachable can be reopened. */

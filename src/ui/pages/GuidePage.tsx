@@ -148,7 +148,7 @@ export function GuidePage() {
       <section>
         <h2>Último paso</h2>
         <p>
-          Abre <InternalLink to={routePath.copy}>Copiar una playlist</InternalLink>, pega los dos Client IDs y pulsa
+          Abre <InternalLink to={routePath.copy}>Pasar a YouTube</InternalLink>, pega los dos Client IDs y pulsa
           «Guardar y seguir». Quedan guardados solo en este navegador.
         </p>
         <h3>Si algo falla</h3>

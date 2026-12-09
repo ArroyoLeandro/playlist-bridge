@@ -66,7 +66,7 @@ export function Layout({ children, onDeleteAll }: { children: ReactNode; onDelet
             <span>playlist-bridge</span>
           </InternalLink>
           <nav className="nav-links" aria-label="Secciones">
-            <InternalLink to={routePath.copy}>Copiar</InternalLink>
+            <InternalLink to={routePath.copy}>Pasar a YouTube</InternalLink>
             <InternalLink to={routePath.guide}>Guía</InternalLink>
             <InternalLink to={routePath.privacy}>Privacidad</InternalLink>
           </nav>

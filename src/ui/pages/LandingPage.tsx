@@ -8,7 +8,7 @@ export function LandingPage() {
       <section className="hero">
         <div className="hero-main">
           <h1 className="hero-name">
-            Copia tu playlist de Spotify <span className="hero-text">a YouTube</span>
+            Lleva tu playlist de Spotify <span className="hero-text">a YouTube</span>
           </h1>
           <p className="hero-tagline">
             Elige una playlist y esta página busca cada canción en YouTube y arma una playlist nueva. Usa tus propias apps
@@ -16,7 +16,7 @@ export function LandingPage() {
           </p>
           <div className="hero-actions">
             <InternalLink to={routePath.copy} className="button primary big">
-              Copiar una playlist
+              Pasar una playlist
             </InternalLink>
             <InternalLink to={routePath.guide} className="button big">
               Configurar mis apps
@@ -43,12 +43,12 @@ export function LandingPage() {
             </p>
           </li>
           <li>
-            <h3>3 · Eliges y copias</h3>
+            <h3>3 · Eliges y la pasas</h3>
             <p>
               La página busca cada canción, prefiere audios oficiales y marca para revisar las que no encontró con
               seguridad.
             </p>
-            <InternalLink to={routePath.copy}>Copiar una playlist</InternalLink>
+            <InternalLink to={routePath.copy}>Pasar una playlist</InternalLink>
           </li>
         </ol>
       </section>
