@@ -42,9 +42,9 @@ Test seams (from S19/S20): `scoreCandidates` (match), `QuotaTracker` (quota), `f
 | T3 Quota tracker + Pacific reset | S8, S15, S20 | inline | done | RED module missing, then 5 nextReset failures; GREEN 12/12 (winter, summer, DST start/end) |
 | T4 HTTP retry (Retry-After) | S7, S20 | inline | done | RED module missing; GREEN 6/6 (seconds, HTTP date, CORS fallback 1 s, limit, QUOTA_EXCEEDED no retry). YouTube error mapping moved to T7. |
 | T5 Transfer engine (resume, no dupes, cache, quota stop, reconcile) | S14-S16, S20 | inline | done | RED module missing; GREEN 12/12; tsc clean |
-| T6 Spotify adapter (PKCE + source port) | S7, S12 | inline | pending | |
-| T7 YouTube adapter (GIS + target port) | S8, S11 | inline | pending | |
-| T8 Browser stores + delete all | S3 | inline | pending | |
+| T6 Spotify adapter (PKCE + source port) | S7, S12 | inline | done | source: RED module missing, GREEN 7/7; auth tests (6) written after the code, all green |
+| T7 YouTube adapter (GIS + target port + error mapping) | S8, S11 | inline | done | target: RED module missing, GREEN 9/9 (quotaExceeded per bucket, 401, rateLimitExceeded retry); GIS auth 3/3 |
+| T8 Browser stores + delete all | S3 | inline | done | RED module missing; GREEN; suite 85/85, tsc clean |
 | T9 UI flow (credentials, connect, pick, preview, transfer, report/CSV) | S10-S17 | inline | pending | |
 | T10 Setup guide + privacy pages | S9, S18 | inline | pending | |
 | T11 vercel.json CSP/headers + README | S5, S6, S21 | inline | pending | |
@@ -149,4 +149,4 @@ Route evidence: no Writer trigger reason (units are sequential and share the dom
 - **L4** (2026-12-09) Research (read-only agent, sources in agent report; parent spot-checked the YouTube quota page): YouTube `search.list` moved to its own bucket on 2026-06-01: "100 `search.list` calls, 100 `videos.insert` calls, and 10,000 units per day combined for all other endpoints", "Each call costs 1 quota". Practical limit ≈ 100 tracks/day (search) and 199 inserts/day (units); 320 tracks ≈ 4 days. Spotify: Dev Mode renamed "Personal" tier (2026-12-08); owner + 5 other users; non-allowlisted users get 403 "Check settings on https://developer.spotify.com/dashboard, the user may not be registered."; Dev apps read items only from the user's own playlists; per-developer quota returns `429` reason `QUOTA_EXCEEDED` (no auto-retry); `Retry-After` may not be readable via CORS, so fall back to 1 s. GIS CSP per docs: script `https://accounts.google.com/gsi/client`, connect/frame `https://accounts.google.com/gsi/`, style `https://accounts.google.com/gsi/style`. YouTube host: `https://www.googleapis.com` / `https://youtube.googleapis.com`.
 - **L5** Assumption: "official music video" also counts as "official video" in match scoring.
 - **L6** Design: every run on an existing target playlist re-reads it with `playlistItems.list` first (≈7 units for 320 tracks). That set blocks duplicates after a tab closes between insert and save, and lets a fresh browser reconcile: pending tracks with no cached search are matched against the playlist's own videos (confident matches only) before paying for a search. Search query uses the main artist without quotes: `Coldplay - Clocks` (assumption: the quotes in the spec delimit the string). Search results cached by query across jobs.
-- Next: T6 Spotify adapter.
+- Next: T9 UI.
