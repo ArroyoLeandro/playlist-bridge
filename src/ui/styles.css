@@ -1,0 +1,667 @@
+/* System fonts only: the CSP and the privacy promise rule out web fonts. */
+:root {
+  --paper: #eef0f4;
+  --surface: #f8f9fb;
+  --ink: #18213a;
+  --muted: #556079;
+  --line: #c9cfda;
+  --accent: #d9962b;
+  --accent-ink: #3a2706;
+  --ok: #2f7d6d;
+  --danger: #a8402f;
+  --focus: #2a5bd7;
+  --display: ui-rounded, 'SF Pro Rounded', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 106.25%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.55 var(--body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  line-height: 1.2;
+  margin: 0 0 0.6em;
+}
+
+h1 {
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  max-width: 22ch;
+}
+
+h2 {
+  font-size: 1.3rem;
+  font-weight: 650;
+}
+
+h3 {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+p,
+li {
+  max-width: 68ch;
+}
+
+a {
+  color: var(--ink);
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* Shell */
+
+.shell {
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 3rem;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 2.5rem;
+}
+
+.site-header > a {
+  text-decoration: none;
+}
+
+.brand {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.site-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  flex: 1;
+  font-size: 0.95rem;
+}
+
+.site-footer {
+  margin-top: 4rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Buttons and fields */
+
+.button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.5rem 1.15rem;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: #fff;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.button.primary:hover:not(:disabled) {
+  background: #e7a842;
+}
+
+.button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.button.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.button.small {
+  font-size: 0.88rem;
+  padding: 0.3rem 0.85rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+  max-width: 34rem;
+}
+
+.field > span {
+  font-weight: 600;
+}
+
+.field small {
+  color: var(--muted);
+}
+
+input,
+select {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  width: 100%;
+}
+
+input:focus-visible,
+select:focus-visible {
+  border-color: var(--focus);
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.error,
+small.error {
+  color: var(--danger);
+}
+
+.notice {
+  border-left: 4px solid var(--accent);
+  padding: 0.6rem 0.9rem;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.notice.success {
+  border-left-color: var(--ok);
+}
+
+/* Home: the five steps hang from one vertical line, like stops on a route. */
+
+.intro {
+  margin-bottom: 2.5rem;
+}
+
+.intro p {
+  font-size: 1.08rem;
+}
+
+.steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 2.5rem 3.6rem;
+  max-width: none;
+}
+
+.step::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -0.15rem;
+  width: 2.3rem;
+  height: 2.3rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: calc(1.15rem - 1px);
+  top: 2.3rem;
+  bottom: 0.2rem;
+  border-left: 2px solid var(--line);
+}
+
+.step[aria-disabled='true'] > h2 {
+  color: var(--muted);
+}
+
+.step[aria-disabled='true']::before {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.connections {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.connection {
+  display: grid;
+  grid-template-columns: 6rem auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.connection .button {
+  justify-self: start;
+}
+
+.connection-name {
+  font-weight: 600;
+}
+
+.badge {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  white-space: nowrap;
+}
+
+.badge-connected {
+  color: var(--ok);
+}
+
+.badge-expired {
+  color: var(--danger);
+}
+
+.badge-disconnected {
+  color: var(--muted);
+}
+
+.saved-jobs {
+  margin-bottom: 1.25rem;
+}
+
+.saved-jobs ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.saved-jobs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.saved-jobs li > span {
+  margin-right: auto;
+}
+
+.playlists {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.5rem;
+}
+
+.playlist {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 0.6rem;
+  padding: 0.4rem;
+  cursor: pointer;
+}
+
+.playlist:hover {
+  background: var(--surface);
+}
+
+.playlist[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.playlist img,
+.cover-placeholder {
+  width: 56px;
+  height: 56px;
+  border-radius: 0.35rem;
+  flex: none;
+  object-fit: cover;
+}
+
+.cover-placeholder {
+  display: block;
+  background: repeating-linear-gradient(135deg, var(--line) 0 6px, var(--paper) 6px 12px);
+}
+
+.playlist-text {
+  display: grid;
+  min-width: 0;
+}
+
+.playlist-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-text span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Preview */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.figures dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.figures dd small {
+  font-family: var(--body);
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* The day plan is the one bold element: each day is a segment of the bridge. */
+
+.day-plan {
+  margin: 1.5rem 0;
+}
+
+.day-plan figcaption {
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+}
+
+.day-plan ol {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.day-plan li {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 3.2rem;
+  flex-basis: 0;
+}
+
+.day-bar {
+  height: 1.1rem;
+  background: var(--accent);
+}
+
+.day-plan li:first-child .day-bar {
+  border-radius: 999px 0 0 999px;
+}
+
+.day-plan li:last-child .day-bar {
+  border-radius: 0 999px 999px 0;
+}
+
+.day-plan li:only-child .day-bar {
+  border-radius: 999px;
+}
+
+.day-plan li:not(:first-child) .day-bar {
+  background: color-mix(in srgb, var(--accent) 55%, var(--paper));
+}
+
+.day-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.day-count {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.target-settings {
+  margin: 1rem 0;
+}
+
+.existing {
+  margin: 0.5rem 0 1rem;
+}
+
+.existing summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.existing select {
+  max-width: 34rem;
+}
+
+.progress {
+  margin-top: 1rem;
+}
+
+.progress progress {
+  width: 100%;
+  height: 0.8rem;
+  accent-color: var(--accent);
+}
+
+/* Report */
+
+.report {
+  margin-top: 2rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.93rem;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.45rem 0.6rem 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tag {
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tag-review {
+  color: #8a5a0b;
+}
+
+.tag-notFound,
+.tag-failed {
+  color: var(--danger);
+}
+
+/* Guide and privacy */
+
+.page section {
+  margin-top: 2.5rem;
+}
+
+.values {
+  padding: 1.25rem;
+  background: var(--surface);
+  border-radius: 0.75rem;
+}
+
+.copy-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.copy-label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.copy-field code {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.7rem;
+}
+
+.instructions li {
+  margin-bottom: 1.25rem;
+  padding-left: 0.25rem;
+}
+
+.shot-placeholder {
+  margin: 0.75rem 0 0;
+  max-width: 34rem;
+}
+
+.shot-placeholder > div {
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--line);
+  border-radius: 0.5rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.shot-placeholder figcaption {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 0.3rem;
+}
+
+@media (max-width: 40rem) {
+  .step {
+    padding-left: 3rem;
+  }
+
+  .connection {
+    grid-template-columns: 1fr auto;
+  }
+
+  .connection .button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

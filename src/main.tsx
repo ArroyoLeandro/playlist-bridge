@@ -1,9 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-
-function App() {
-  return <h1>playlist-bridge</h1>;
-}
+import { App } from './ui/App';
+import './ui/styles.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
