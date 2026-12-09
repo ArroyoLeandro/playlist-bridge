@@ -35,6 +35,11 @@ export function PrivacyPage({ onDeleteAll }: { onDeleteAll: () => void }) {
             <td>Hasta que los borres</td>
           </tr>
           <tr>
+            <td>Si elegiste el tema claro u oscuro</td>
+            <td>localStorage</td>
+            <td>Hasta que los borres</td>
+          </tr>
+          <tr>
             <td>Cuota de YouTube usada hoy</td>
             <td>localStorage</td>
             <td>Se reinicia cada día a la medianoche del Pacífico</td>

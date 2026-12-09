@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Credentials, isValidGoogleClientId, isValidSpotifyClientId } from '../../adapters/storage/browserStores';
 import { loadGis } from '../../adapters/youtube/auth';
 import type { OwnPlaylist } from '../../adapters/youtube/target';
+import { routePath } from '../../app/router';
 import { createServices, credentialsStore, type Services } from '../../app/services';
 import { QuotaExceededError } from '../../core/errors';
 import { estimateTransfer } from '../../core/estimate';
@@ -15,9 +16,11 @@ import {
   type TransferOutcome,
   type TransferProgress,
 } from '../../core/transfer';
+import { BridgeMark } from '../components/BridgeMark';
 import { ConnectionBadge } from '../components/ConnectionBadge';
 import { CredentialsForm } from '../components/CredentialsForm';
 import { DayPlan } from '../components/DayPlan';
+import { InternalLink } from '../components/Layout';
 import { PlaylistPicker } from '../components/PlaylistPicker';
 import { Report } from '../components/Report';
 import { describeError } from '../errors';
@@ -262,17 +265,30 @@ export function HomePage() {
 
   return (
     <div className="home">
-      <section className="intro">
-        <h1>Copia una playlist de Spotify a YouTube, desde tu navegador.</h1>
-        <p>
+      <section className="hero">
+        <div className="hero-main">
+          <h1 className="hero-name">
+            Copia tu playlist de Spotify <span className="hero-text">a YouTube</span>
+          </h1>
+          <p className="hero-tagline">
           Pegas los identificadores de tus propias apps de Spotify y de Google, eliges una playlist y esta página la
           copia a una playlist nueva de YouTube. Los datos van de tu navegador a Spotify y a Google, sin pasar por
           ningún otro servidor.
-        </p>
+          </p>
+          <div className="hero-actions">
+            <a className="button primary big" href="#paso-1">
+              Empezar
+            </a>
+            <InternalLink to={routePath.guide} className="button big">
+              Ver la guía de configuración
+            </InternalLink>
+          </div>
+        </div>
+        <BridgeMark />
       </section>
 
       <ol className="steps">
-        <li className="step">
+        <li className="step" id="paso-1">
           <h2>Tus credenciales</h2>
           <CredentialsForm
             initial={credentials}
