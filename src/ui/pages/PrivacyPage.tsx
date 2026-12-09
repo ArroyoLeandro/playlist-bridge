@@ -63,6 +63,11 @@ export function PrivacyPage({ onDeleteAll }: { onDeleteAll: () => void }) {
           canción en YouTube y la creación de la playlist con sus videos. El script de inicio de sesión de Google es el
           único código de terceros que carga la página.
         </li>
+        <li>
+          <strong>YouTube</strong>, que también es de Google: en «Para revisar a mano», las miniaturas de los videos se
+          cargan desde i.ytimg.com, y al tocar una se abre el reproductor de www.youtube-nocookie.com, la versión del
+          reproductor que no guarda cookies de seguimiento hasta que le das play.
+        </li>
       </ul>
       <p>
         Nada más. Vercel, que aloja los archivos, ve la visita como cualquier sitio web (tu dirección IP y tu navegador),

@@ -27,16 +27,14 @@ export function PlaylistPicker({
   const shown = query ? playlists.filter((p) => normalize(p.name).includes(query)) : playlists;
   return (
     <>
-      {playlists.length > 8 && (
-        <input
-          type="search"
-          className="playlist-filter"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          placeholder={`Buscar entre tus ${formatNumber(playlists.length)} playlists`}
-          aria-label="Buscar playlist"
-        />
-      )}
+      <input
+        type="search"
+        className="playlist-filter"
+        value={filter}
+        onChange={(event) => setFilter(event.target.value)}
+        placeholder={`Buscar entre tus ${formatNumber(playlists.length)} playlists`}
+        aria-label="Buscar playlist"
+      />
       {shown.length === 0 && <p className="hint">Ninguna playlist se llama así.</p>}
       <ul className="playlists">
         {shown.map((playlist) => (
@@ -64,5 +62,30 @@ export function PlaylistPicker({
         ))}
       </ul>
     </>
+  );
+}
+
+/** The picker while Spotify answers: the same search box and grid, with cards of the final size. */
+export function PlaylistPickerSkeleton() {
+  return (
+    <div role="status" aria-label="Cargando tus playlists">
+      <input type="search" className="playlist-filter" placeholder="Buscar playlist" aria-hidden="true" disabled tabIndex={-1} />
+      <ul className="playlists" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, index) => (
+          <li key={index}>
+            {/* Same elements as a real card, so the swap moves nothing. */}
+            <span className="playlist playlist-skeleton">
+              <span className="cover-placeholder skeleton" />
+              <strong>
+                <span className="skeleton skeleton-text" />
+              </strong>
+              <span className="playlist-meta">
+                <span className="skeleton skeleton-text short" />
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -23,7 +23,7 @@ import { QuotaSummary } from '../components/QuotaSummary';
 import { ConnectionBadge } from '../components/ConnectionBadge';
 import { CredentialsForm } from '../components/CredentialsForm';
 import { InternalLink } from '../components/Layout';
-import { PlaylistPicker } from '../components/PlaylistPicker';
+import { PlaylistPicker, PlaylistPickerSkeleton } from '../components/PlaylistPicker';
 import { Report, type ReviewFeedback } from '../components/Report';
 import { Stepper } from '../components/Stepper';
 import { describeError } from '../errors';
@@ -516,8 +516,15 @@ export function TransferPage() {
                   lista, pero no se pueden copiar.
                 </p>
               </div>
-              <button type="button" className="button small" onClick={loadPlaylists} disabled={busy === 'playlists'}>
-                {busy === 'playlists' ? 'Cargando…' : 'Actualizar lista'}
+              <button
+                type="button"
+                className="button small"
+                onClick={loadPlaylists}
+                disabled={busy === 'playlists'}
+                aria-busy={busy === 'playlists'}
+              >
+                <span className="button-label">Actualizar lista</span>
+                {busy === 'playlists' && <span className="spinner button-spinner" aria-hidden="true" />}
               </button>
             </div>
 
@@ -550,7 +557,7 @@ export function TransferPage() {
               </div>
             )}
 
-            {busy === 'playlists' && !playlists && <p className="hint" role="status">Cargando tus playlists…</p>}
+            {!playlists && !pickError && <PlaylistPickerSkeleton />}
             {pickError && (
               <p className="notice danger" role="alert">
                 {pickError}

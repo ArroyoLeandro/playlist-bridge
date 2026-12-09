@@ -40,7 +40,7 @@ Spotify only returns the tracks of playlists you created. To copy someone else's
 | YouTube quota used today | `localStorage` | Resets daily |
 | Spotify and YouTube access tokens | `sessionStorage` | Until the tab closes |
 
-The page talks to `accounts.spotify.com`, `api.spotify.com`, Spotify's image servers, `accounts.google.com` and `www.googleapis.com`, and to nothing else. The only third-party script is Google Identity Services. There are no analytics, trackers or CDNs; the Inter font ships with the site. The "Borrar todos mis datos" button in the footer clears both storages.
+The page talks to `accounts.spotify.com`, `api.spotify.com`, Spotify's image servers, `accounts.google.com` and `www.googleapis.com`, plus two YouTube hosts in the review list: thumbnails from `i.ytimg.com` and, when you open a row, the player from `www.youtube-nocookie.com`. Nothing else. The only third-party script is Google Identity Services. There are no analytics, trackers or CDNs; the Inter font ships with the site. The "Borrar todos mis datos" button in the footer clears both storages.
 
 The Content Security Policy in [`vercel.json`](vercel.json) enforces this: the browser refuses to connect to any other host.
 

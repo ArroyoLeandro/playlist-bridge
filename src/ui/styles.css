@@ -2,6 +2,8 @@
    Inter is bundled with the site (font-src 'self'), so no font request leaves this origin. */
 
 :root {
+  /* Header, content and footer share one width, so every page lines up with the logo. */
+  --page-width: 1376px;
   --bg: #141417;
   --bg-alt: #0f0f12;
   --bg-soft: #1c1c21;
@@ -174,7 +176,7 @@ code {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1.5rem;
-  max-width: 1376px;
+  max-width: var(--page-width);
   min-height: 64px;
   margin: 0 auto;
   padding: 0.5rem 2rem;
@@ -263,14 +265,14 @@ code {
   flex: 1;
   width: 100%;
   min-width: 0;
-  max-width: 1152px;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: 0 2rem 4rem;
 }
 
 .footer {
   border-top: 1px solid var(--divider);
-  padding: 2rem;
+  padding: 2rem 0;
   color: var(--text-2);
   font-size: 14px;
   line-height: 24px;
@@ -282,8 +284,9 @@ code {
   align-items: center;
   justify-content: space-between;
   gap: 1rem 2rem;
-  max-width: 1152px;
+  max-width: var(--page-width);
   margin: 0 auto;
+  padding: 0 2rem;
 }
 
 .footer p {
@@ -367,6 +370,31 @@ code {
 
 .button.quiet:hover:not(:disabled) {
   background: var(--default-soft);
+}
+
+.button.outline {
+  border-color: var(--divider);
+  background: transparent;
+}
+
+.button.outline:hover:not(:disabled) {
+  border-color: var(--brand-2);
+  background: transparent;
+}
+
+/* While busy the label stays (hidden) to hold the width, and the spinner sits on top of it. */
+.button[aria-busy='true'] {
+  position: relative;
+}
+
+.button[aria-busy='true'] > .button-label {
+  visibility: hidden;
+}
+
+.button-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 
 .button.small {
@@ -794,7 +822,6 @@ div.notice p {
 /* Copy page: a page head with the stepper, then one panel per step. */
 
 .copy-page {
-  max-width: 960px;
   margin: 0 auto;
   padding-top: 2.5rem;
 }
@@ -852,6 +879,11 @@ div.notice p {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.stepper-item:last-child button {
+  /* No rule follows the last step, so it needs no room after its label. */
+  padding-right: 0;
 }
 
 .stepper-item button:disabled {
@@ -1115,6 +1147,27 @@ div.notice p {
 .playlist-filter {
   max-width: 24rem;
   margin-bottom: 1rem;
+}
+
+.playlist strong {
+  /* Two lines are always reserved, so short and long names give cards of the same height. */
+  min-height: calc(2 * 1.35em);
+}
+
+.playlist-skeleton {
+  cursor: default;
+}
+
+.skeleton-text {
+  display: block;
+  width: 80%;
+  height: 0.8em;
+  /* Centred in one line box of the text it stands for, so the line keeps its real height. */
+  margin: calc((1lh - 0.8em) / 2) 0;
+}
+
+.skeleton-text.short {
+  width: 55%;
 }
 
 .playlists {
@@ -1728,7 +1781,7 @@ tbody tr:hover td {
 }
 
 .report-list {
-  max-height: 28rem;
+  max-height: 42rem;
   overflow: auto;
   overscroll-behavior: contain;
   margin-bottom: 1rem;
@@ -1766,46 +1819,277 @@ tbody tr:hover td {
   accent-color: var(--brand-3);
 }
 
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
+.report-list td {
+  vertical-align: middle;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
 }
 
-.row-actions a {
-  font-size: 13px;
+.report-list .col-actions {
+  width: 1%;
   white-space: nowrap;
 }
 
-.report-list tr.editing td {
-  border-bottom: 0;
-  background: var(--brand-soft);
-}
-
-.report-list tr.editor-row td {
-  background: var(--brand-soft);
-}
-
-.report-list tbody tr.editor-row:hover td {
-  background: var(--brand-soft);
-}
-
-.video-editor {
+.song-cell {
   display: grid;
-  gap: 0.75rem;
-  max-width: 36rem;
-  padding: 0.25rem 0 0.5rem;
+  gap: 0.1rem;
+  min-width: 12rem;
 }
 
-.video-editor .field {
+.song-cell .tag {
+  font-size: 11px;
+}
+
+.song-cell strong {
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.song-cell .hint,
+.video-text .hint {
   margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.video-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  min-width: 16rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.thumb {
+  position: relative;
+  flex: none;
+  width: 120px;
+  height: 68px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--divider);
+}
+
+.thumb-empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--divider);
+  background: transparent;
+  color: var(--text-3);
+}
+
+span.video-cell {
+  cursor: default;
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumb-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.25);
+  opacity: 0.85;
+  transition: background-color 0.2s, opacity 0.2s;
+}
+
+.video-cell:hover .thumb-play,
+.video-cell[aria-expanded='true'] .thumb-play {
+  background: rgba(0, 0, 0, 0.45);
+  opacity: 1;
+}
+
+.video-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.video-title {
+  color: var(--brand-1);
+  font-weight: 500;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.video-cell:hover .video-title {
+  text-decoration: underline;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.icon-link {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text-2);
+}
+
+.icon-link:hover {
+  background: var(--default-soft);
+  color: var(--text-1);
+}
+
+/* The open row: the player (or the paste form) with the decision next to it. */
+
+.report-list tr.open td,
+.report-list tr.expanded td {
+  background: var(--brand-soft);
+}
+
+.report-list tbody tr.open:hover td,
+.report-list tbody tr.expanded:hover td {
+  background: var(--brand-soft);
+}
+
+.report-list tr.open td {
+  border-bottom: 0;
+}
+
+.expanded-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 0.25rem 0 0.75rem;
+}
+
+.player {
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #000;
+}
+
+.player iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.player-empty {
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  border: 1px dashed var(--divider);
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 14px;
+  text-align: center;
+}
+
+.expanded-side {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  white-space: normal;
+}
+
+.expanded-question {
+  margin: 0;
+  font-weight: 600;
+}
+
+.expanded-side .field {
+  margin: 0;
+}
+
+@media (min-width: 960px) {
+  .expanded-body {
+    grid-template-columns: minmax(0, 560px) minmax(16rem, 1fr);
+  }
+}
+
+/* Narrow screens: each song becomes a card, so nothing hides behind a sideways scroll. */
+@media (max-width: 719px) {
+  .report-list table,
+  .report-list tbody,
+  .report-list thead {
+    display: block;
+  }
+
+  .report-list thead tr {
+    display: flex;
+  }
+
+  .report-list thead th:not(.col-check) {
+    display: none;
+  }
+
+  .report-list tbody tr {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    border-bottom: 1px solid var(--divider);
+  }
+
+  .report-list tbody td {
+    display: block;
+    border: 0;
+    padding: 0.35rem 0.75rem 0.35rem 0;
+  }
+
+  .report-list tbody td.col-check {
+    grid-row: span 3;
+    padding-left: 0.75rem;
+  }
+
+  .report-list tbody tr:not(.expanded) td:not(.col-check) {
+    grid-column: 2;
+  }
+
+  .report-list tbody tr.expanded td:first-child {
+    display: none;
+  }
+
+  .report-list tbody tr.expanded td {
+    grid-column: 1 / -1;
+    padding: 0 0.75rem 0.75rem;
+  }
+
+  .report-list .col-actions {
+    width: auto;
+  }
+
+  .row-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .song-cell,
+  .video-cell {
+    min-width: 0;
+  }
 }
 
 /* Guide, privacy and other text pages: a centred column, like a doc page. */
 
 .page {
-  max-width: 760px;
   margin: 0 auto;
   padding-top: 3rem;
 }
@@ -1926,6 +2210,10 @@ tbody tr:hover td {
 
   .main {
     padding: 0 1.5rem 3rem;
+  }
+
+  .footer-inner {
+    padding: 0 1.5rem;
   }
 
 }

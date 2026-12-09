@@ -39,6 +39,8 @@ describe('buildReport', () => {
     ]);
     expect(rows[0]?.videoUrl).toBe('https://www.youtube.com/watch?v=v2');
     expect(rows[1]?.videoUrl).toBeNull();
+    expect(rows[0]).toMatchObject({ videoId: 'v2', videoChannel: expect.any(String) });
+    expect(rows[1]).toMatchObject({ videoId: null, videoChannel: null });
     expect(rows[1]?.searchUrl).toBe('https://www.youtube.com/results?search_query=Nobody%20-%20Lost%20Song');
   });
 });

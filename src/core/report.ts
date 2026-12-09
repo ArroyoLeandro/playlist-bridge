@@ -11,6 +11,9 @@ export interface ReportRow {
   title: string;
   videoTitle: string | null;
   videoUrl: string | null;
+  /** For the inline player and the thumbnail. */
+  videoId: string | null;
+  videoChannel: string | null;
   searchUrl: string;
   error?: string;
 }
@@ -35,6 +38,8 @@ export function buildReport(job: TransferJob): ReportRow[] {
       title: entry.track.title,
       videoTitle: entry.match?.title ?? null,
       videoUrl: entry.match ? `https://www.youtube.com/watch?v=${encodeURIComponent(entry.match.videoId)}` : null,
+      videoId: entry.match?.videoId ?? null,
+      videoChannel: entry.match?.channelTitle ?? null,
       searchUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery(entry.track))}`,
       error: entry.error,
     });
