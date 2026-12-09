@@ -1,8 +1,8 @@
-# playlist-bridge
+# Cambalache
 
-Copies a Spotify playlist into a new YouTube playlist, from your browser. It is a static site: there is no backend, and your tokens and playlists travel only between your browser, Spotify and Google.
+The repository is `playlist-bridge`; the app is called Cambalache. It copies a Spotify playlist into a new YouTube playlist, from your browser. It is a static site: there is no backend, and your tokens and playlists travel only between your browser, Spotify and Google.
 
-The interface is in Spanish.
+The interface is in Rioplatense Spanish (voseo).
 
 ## How it works
 

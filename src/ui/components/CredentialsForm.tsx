@@ -44,7 +44,7 @@ export function CredentialsForm({
         />
         <small id="spotify-help" className={touched && !spotifyOk ? 'error' : undefined}>
           {touched && !spotifyOk
-            ? 'Debe tener 32 caracteres hexadecimales (0-9, a-f). Cópialo del panel de tu app de Spotify.'
+            ? 'Debe tener 32 caracteres hexadecimales (0-9, a-f). Copialo del panel de tu app de Spotify.'
             : 'Está en developer.spotify.com, en la página de tu app.'}
         </small>
       </label>
@@ -63,7 +63,7 @@ export function CredentialsForm({
         />
         <small id="google-help" className={touched && !googleOk ? 'error' : undefined}>
           {touched && !googleOk
-            ? 'Debe terminar en .apps.googleusercontent.com. Usa el ID de cliente, no el secreto.'
+            ? 'Debe terminar en .apps.googleusercontent.com. Usá el ID de cliente, no el secreto.'
             : 'Está en Google Cloud Console, en Credenciales.'}
         </small>
       </label>

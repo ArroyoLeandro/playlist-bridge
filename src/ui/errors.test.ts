@@ -5,7 +5,7 @@ import { describeError } from './errors';
 describe('describeError', () => {
   it('explains a network failure in Spanish instead of showing "Failed to fetch"', () => {
     expect(describeError(new TypeError('Failed to fetch'))).toBe(
-      'No hubo respuesta del servidor. Revisa tu conexión a internet y vuelve a intentarlo.',
+      'No hubo respuesta del servidor. Revisá tu conexión a internet y volvé a intentarlo.',
     );
   });
 
@@ -21,10 +21,10 @@ describe('describeError', () => {
 
   it('distinguishes a refused account from a refused playlist on Spotify', () => {
     expect(describeError(new ApiError(403, 'spotifyForbidden', ''))).toContain('Premium');
-    expect(describeError(new ApiError(403, 'playlistNotReadable', ''))).toContain('creaste tú');
+    expect(describeError(new ApiError(403, 'playlistNotReadable', ''))).toContain('creaste vos');
   });
 
   it('asks to reconnect when a session expired', () => {
-    expect(describeError(new AuthRequiredError('youtube'))).toContain('Conecta YouTube otra vez');
+    expect(describeError(new AuthRequiredError('youtube'))).toContain('Conectá YouTube otra vez');
   });
 });

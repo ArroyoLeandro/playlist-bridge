@@ -16,6 +16,7 @@ import {
   type TransferOutcome,
   type TransferProgress,
 } from '../../core/transfer';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ConnectionBadge } from '../components/ConnectionBadge';
 import { CredentialsForm } from '../components/CredentialsForm';
 import { DayPlan } from '../components/DayPlan';
@@ -28,7 +29,7 @@ import { formatCountdown, formatNumber, formatTime, quotaMessage, resetDay } fro
 import { firstStep, reachableSteps, type Step } from '../wizard';
 
 const PRIVACY_LABEL: Record<Privacy, string> = {
-  private: 'Privada (solo tú)',
+  private: 'Privada (solo vos)',
   unlisted: 'No listada (quien tenga el enlace)',
   public: 'Pública',
 };
@@ -41,12 +42,12 @@ function outcomeMessage(outcome: TransferOutcome): string {
       return quotaMessage(outcome.resetsAt);
     case 'authRequired':
       return outcome.platform === 'youtube'
-        ? 'La sesión de YouTube venció (dura una hora). Conecta YouTube otra vez y pulsa «Seguir copiando». El progreso está guardado.'
-        : 'La sesión de Spotify venció. Conecta Spotify otra vez.';
+        ? 'La sesión de YouTube venció (dura una hora). Conectá YouTube otra vez y tocá «Continuar donde quedó». El progreso está guardado.'
+        : 'La sesión de Spotify venció. Conectá Spotify otra vez.';
     case 'stopped':
-      return 'Copia pausada. El progreso está guardado; sigue cuando quieras.';
+      return 'Copia pausada. El progreso está guardado; seguí cuando quieras.';
     case 'busy':
-      return 'Esta copia ya está en marcha en otra pestaña, o todavía se está deteniendo. Espera unos segundos y vuelve a intentarlo.';
+      return 'Esta copia ya está en marcha en otra pestaña, o todavía se está deteniendo. Esperá unos segundos y volvé a intentarlo.';
     case 'error':
       return `La copia se detuvo. ${describeError(outcome.error)}`;
   }
@@ -138,10 +139,10 @@ export function TransferPage() {
       const type = error instanceof Error ? error.message : '';
       setConnectError(
         type === 'popup_failed_to_open'
-          ? 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes para este sitio y vuelve a intentarlo.'
+          ? 'El navegador bloqueó la ventana de Google. Permití ventanas emergentes para este sitio y volvé a intentarlo.'
           : type === 'popup_closed'
             ? 'Se cerró la ventana de Google antes de terminar.'
-            : 'Google no entregó el permiso. Revisa que tu cuenta esté como usuario de prueba y que este origen esté autorizado (ver la guía).',
+            : 'Google no entregó el permiso. Revisá que tu cuenta esté como usuario de prueba y que este origen esté autorizado (ver la guía).',
       );
     }
     refresh();
@@ -259,11 +260,12 @@ export function TransferPage() {
     }
   }
 
+  const [forgetting, setForgetting] = useState<TransferJob | null>(null);
   function forget(saved: TransferJob) {
     if (!services) return;
-    if (!window.confirm(`¿Olvidar el progreso de «${saved.sourcePlaylistName}»? La playlist de YouTube no se borra.`)) return;
     services.progress.remove(saved.sourcePlaylistId);
     if (job?.sourcePlaylistId === saved.sourcePlaylistId) setJob(null);
+    setForgetting(null);
     refresh();
   }
 
@@ -315,7 +317,7 @@ export function TransferPage() {
                 Tus credenciales
               </h2>
               <p className="panel-lead">
-                Los identificadores de tus propias apps de Spotify y de Google. Si todavía no las tienes, sigue la{' '}
+                Los identificadores de tus propias apps de Spotify y de Google. Si todavía no las tenés, seguí la{' '}
                 <InternalLink to={routePath.guide}>guía de configuración</InternalLink>: lleva unos 15 minutos y se hace
                 una sola vez.
               </p>
@@ -335,7 +337,7 @@ export function TransferPage() {
           <>
             <div className="panel-head">
               <h2 id="step-title" ref={headingRef} tabIndex={-1}>
-                Conecta tus cuentas
+                Conectá tus cuentas
               </h2>
               <p className="panel-lead">
                 Spotify para leer tus playlists y YouTube para crear la copia. Los permisos quedan en esta pestaña.
@@ -374,14 +376,14 @@ export function TransferPage() {
             </div>
             {gisState === 'failed' && (
               <p className="error">
-                No se pudo cargar el inicio de sesión de Google. Revisa que ninguna extensión bloquee accounts.google.com y
-                recarga la página.
+                No se pudo cargar el inicio de sesión de Google. Revisá que ninguna extensión bloquee accounts.google.com y
+                recargá la página.
               </p>
             )}
             {connectError && <p className="error">{connectError}</p>}
             <p className="hint">
               Al conectar YouTube, Google muestra «Google no ha verificado esta aplicación». Es esperable: la app es tuya
-              y está en modo de prueba. Elige «Continuar».
+              y está en modo de prueba. Elegí «Continuar».
             </p>
             <div className="panel-actions">
               <button type="button" className="button quiet" onClick={() => openStep(1)}>
@@ -404,10 +406,10 @@ export function TransferPage() {
             <div className="panel-head with-tool">
               <div>
                 <h2 id="step-title" ref={headingRef} tabIndex={-1}>
-                  Elige una playlist
+                  Elegí una playlist
                 </h2>
                 <p className="panel-lead">
-                  Spotify solo entrega las canciones de las playlists que creaste tú. Las de otras personas aparecen en la
+                  Spotify solo entrega las canciones de las playlists que creaste vos. Las de otras personas aparecen en la
                   lista, pero no se pueden copiar.
                 </p>
               </div>
@@ -435,7 +437,7 @@ export function TransferPage() {
                         <button type="button" className="button small" onClick={() => resumeSaved(saved)} disabled={running}>
                           {finished === total ? 'Ver resultado' : 'Seguir'}
                         </button>
-                        <button type="button" className="button small quiet" onClick={() => forget(saved)} disabled={running}>
+                        <button type="button" className="button small quiet" onClick={() => setForgetting(saved)} disabled={running}>
                           Olvidar
                         </button>
                       </li>
@@ -476,10 +478,10 @@ export function TransferPage() {
           <>
             <div className="panel-head">
               <h2 id="step-title" ref={headingRef} tabIndex={-1}>
-                Revisa y empieza
+                Revisá y empezá
               </h2>
               <p className="panel-lead">
-                Elige cómo se llama la playlist en YouTube y mira cuántos días de cuota necesita.
+                Elegí cómo se llama la playlist en YouTube y mirá cuántos días de cuota necesita.
               </p>
             </div>
 
@@ -539,7 +541,7 @@ export function TransferPage() {
                     <details className="existing">
                       <summary>¿Ya empezaste esta copia en otro navegador?</summary>
                       <p className="hint">
-                        Elige la playlist de YouTube donde quedó. Antes de seguir, la página lee lo que ya tiene (1 unidad
+                        Elegí la playlist de YouTube donde quedó. Antes de seguir, la página lee lo que ya tiene (1 unidad
                         cada 50 videos) y no vuelve a agregar esas canciones.
                       </p>
                       {ownPlaylists === null ? (
@@ -561,7 +563,7 @@ export function TransferPage() {
                           }}
                         >
                           <option value="" disabled>
-                            Elige una playlist
+                            Elegí una playlist
                           </option>
                           {ownPlaylists.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -578,10 +580,10 @@ export function TransferPage() {
                   <div className="notice">
                     <p>
                       {youtubeState === 'expired'
-                        ? 'La sesión de YouTube venció. Conéctala otra vez para seguir.'
+                        ? 'La sesión de YouTube venció. Conectala otra vez para seguir.'
                         : started
-                          ? 'Conecta YouTube para seguir la copia.'
-                          : 'Conecta YouTube para empezar la copia.'}
+                          ? 'Conectá YouTube para seguir la copia.'
+                          : 'Conectá YouTube para empezar la copia.'}
                     </p>
                     <button type="button" className="button small" onClick={connectYouTube} disabled={gisState !== 'ready'}>
                       {youtubeButton}
@@ -672,7 +674,7 @@ export function TransferPage() {
                     <dt>Días</dt>
                     <dd>
                       {formatNumber(plan.tracksPerDay.length)}
-                      <small>{plan.tracksPerDay.length === 1 ? 'hoy mismo' : 'retomas cada día'}</small>
+                      <small>{plan.tracksPerDay.length === 1 ? 'hoy mismo' : 'retomás cada día'}</small>
                     </dd>
                   </div>
                 </dl>
@@ -695,6 +697,19 @@ export function TransferPage() {
           </>
         )}
       </section>
+
+      <ConfirmDialog
+        open={forgetting !== null}
+        title={`¿Olvidar «${forgetting?.sourcePlaylistName ?? ''}»?`}
+        confirmLabel="Olvidar"
+        onConfirm={() => forgetting && forget(forgetting)}
+        onCancel={() => setForgetting(null)}
+      >
+        <p>
+          Se borra el progreso guardado de esta copia. La playlist de YouTube no se toca: si la volvés a pasar, la página
+          crea una playlist nueva.
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

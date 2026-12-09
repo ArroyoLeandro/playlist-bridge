@@ -55,7 +55,7 @@ export class YouTubeTarget implements TargetPort {
 
   async createPlaylist(title: string, privacy: Privacy): Promise<string> {
     const body = await this.request<{ id: string }>('units', 'POST', 'playlists', { part: 'snippet,status' }, {
-      snippet: { title, description: 'Copiada desde Spotify con playlist-bridge.' },
+      snippet: { title, description: 'Copiada desde Spotify con Cambalache.' },
       status: { privacyStatus: privacy },
     });
     return body.id;

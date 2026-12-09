@@ -63,7 +63,7 @@ export function Layout({ children, onDeleteAll }: { children: ReactNode; onDelet
         <div className="nav-inner">
           <InternalLink to={routePath.home} className="nav-title">
             <img src="/favicon.svg" alt="" width="24" height="24" />
-            <span>playlist-bridge</span>
+            <span>Cambalache</span>
           </InternalLink>
           <nav className="nav-links" aria-label="Secciones">
             <InternalLink to={routePath.copy}>Pasar a YouTube</InternalLink>

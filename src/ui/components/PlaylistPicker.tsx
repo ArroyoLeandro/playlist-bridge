@@ -21,7 +21,7 @@ export function PlaylistPicker({
 }) {
   const [filter, setFilter] = useState('');
   if (playlists.length === 0) {
-    return <p className="hint">Tu cuenta de Spotify no tiene playlists. Crea una en Spotify y vuelve a cargar la lista.</p>;
+    return <p className="hint">Tu cuenta de Spotify no tiene playlists. Creá una en Spotify y volvé a cargar la lista.</p>;
   }
   const query = normalize(filter.trim());
   const shown = query ? playlists.filter((p) => normalize(p.name).includes(query)) : playlists;

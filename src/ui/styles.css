@@ -1639,3 +1639,78 @@ tbody tr:hover td {
     transition: none !important;
   }
 }
+
+/* Confirmation dialog */
+
+.confirm {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--divider);
+  border-radius: 16px;
+  background: var(--bg-soft);
+  color: var(--text-1);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+}
+
+.confirm::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.confirm[open] {
+  animation: confirm-in 0.18s ease-out;
+}
+
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.confirm-inner {
+  padding: 1.5rem 1.5rem 1.25rem;
+}
+
+.confirm h2 {
+  font-size: 20px;
+  line-height: 28px;
+  margin-bottom: 0.75rem;
+}
+
+.confirm-body {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.confirm-body ul {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.confirm-body li + li {
+  margin-top: 0.25rem;
+}
+
+.confirm-body p {
+  margin: 0 0 1rem;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.button.destructive {
+  background: #dc2626;
+  color: #fff;
+}
+
+.button.destructive:hover:not(:disabled) {
+  background: #b91c1c;
+  color: #fff;
+}

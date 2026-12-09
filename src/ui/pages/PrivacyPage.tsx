@@ -27,7 +27,7 @@ export function PrivacyPage({ onDeleteAll }: { onDeleteAll: () => void }) {
           <tr>
             <td>Progreso de cada copia: canciones, video elegido para cada una e ID de la playlist de YouTube</td>
             <td>localStorage</td>
-            <td>Hasta que los borres o pulses «Olvidar»</td>
+            <td>Hasta que los borres o toques «Olvidar»</td>
           </tr>
           <tr>
             <td>Resultados de búsqueda en YouTube, para no pagar dos veces la misma búsqueda</td>
@@ -76,7 +76,7 @@ export function PrivacyPage({ onDeleteAll }: { onDeleteAll: () => void }) {
         <a href={CSP_URL} target="_blank" rel="noopener noreferrer">
           política de seguridad de contenido (CSP)
         </a>{' '}
-        que le prohíbe al navegador conectarse con cualquier dominio que no sea de Spotify o de Google. Puedes verla en
+        que le prohíbe al navegador conectarse con cualquier dominio que no sea de Spotify o de Google. Podés verla en
         el repositorio, o abrir las herramientas de desarrollo del navegador (pestaña Red) durante una copia. Cada versión
         publicada corresponde a un commit del{' '}
         <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
@@ -87,14 +87,14 @@ export function PrivacyPage({ onDeleteAll }: { onDeleteAll: () => void }) {
 
       <h2>Cómo borrar todo</h2>
       <p>
-        El botón de abajo (también está arriba en cada página) borra todo lo que esta página guardó en tu navegador. Las
+        El botón de abajo (también está al pie de cada página) borra todo lo que esta página guardó en tu navegador. Las
         playlists ya creadas en YouTube no se tocan.
       </p>
       <button type="button" className="button danger" onClick={onDeleteAll}>
         Borrar todos mis datos
       </button>
       <p>
-        Para quitar también los permisos que diste, revócalos en{' '}
+        Para quitar también los permisos que diste, revocalos en{' '}
         <a href="https://www.spotify.com/account/apps/" target="_blank" rel="noopener noreferrer">
           tu cuenta de Spotify
         </a>{' '}
@@ -102,7 +102,7 @@ export function PrivacyPage({ onDeleteAll }: { onDeleteAll: () => void }) {
         <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">
           tu cuenta de Google
         </a>
-        , y borra las apps que creaste en developer.spotify.com y en Google Cloud Console si ya no las vas a usar.
+        , y borrá las apps que creaste en developer.spotify.com y en Google Cloud Console si ya no las vas a usar.
       </p>
     </article>
   );

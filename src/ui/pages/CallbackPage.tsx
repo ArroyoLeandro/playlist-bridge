@@ -5,11 +5,11 @@ import { navigate, routePath } from '../../app/router';
 import { InternalLink } from '../components/Layout';
 
 const MESSAGES: Record<string, string> = {
-  access_denied: 'Cancelaste el permiso en Spotify. Puedes volver a conectar cuando quieras.',
-  state_mismatch: 'La respuesta de Spotify no corresponde a este navegador. Vuelve a pulsar «Conectar Spotify».',
-  invalid_client: 'Spotify no reconoce el Client ID. Revisa que lo copiaste completo.',
+  access_denied: 'Cancelaste el permiso en Spotify. Podés volver a conectar cuando quieras.',
+  state_mismatch: 'La respuesta de Spotify no corresponde a este navegador. Volvé a tocar «Conectar Spotify».',
+  invalid_client: 'Spotify no reconoce el Client ID. Revisá que lo hayas copiado completo.',
   invalid_grant:
-    'Spotify rechazó el código. Revisa que la Redirect URI de tu app sea exactamente la que muestra la guía y vuelve a conectar.',
+    'Spotify rechazó el código. Revisá que la Redirect URI de tu app sea exactamente la que muestra la guía y volvé a conectar.',
 };
 
 /** Spotify redirects here after the user grants access. */

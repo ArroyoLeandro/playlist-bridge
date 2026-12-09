@@ -39,16 +39,16 @@ export function GuidePage() {
 
       <section className="values">
         <h2>Los dos valores que vas a pegar</h2>
-        <p>Salen de la dirección de esta página. Cópialos tal cual, sin espacios ni barra final.</p>
+        <p>Salen de la dirección de esta página. Copialos tal cual, sin espacios ni barra final.</p>
         <CopyField label="Redirect URI (Spotify)" value={redirectUri} />
         <CopyField label="Origen autorizado de JavaScript (Google)" value={origin} />
         {isLocalhost && (
           <p className="error">
-            Spotify no acepta direcciones con «localhost». Abre esta página como{' '}
+            Spotify no acepta direcciones con «localhost». Abrí esta página como{' '}
             <a href={window.location.href.replace('localhost', '127.0.0.1')}>
               {window.location.href.replace('localhost', '127.0.0.1')}
             </a>{' '}
-            y copia los valores desde ahí.
+            y copiá los valores desde ahí.
           </p>
         )}
       </section>
@@ -56,90 +56,89 @@ export function GuidePage() {
       <section>
         <h2>Spotify</h2>
         <p>
-          Necesitas una cuenta de <strong>Spotify Premium</strong>: Spotify exige Premium al dueño de una app en modo
+          Necesitás una cuenta de <strong>Spotify Premium</strong>: Spotify exige Premium al dueño de una app en modo
           de desarrollo.
         </p>
         <ol className="instructions">
           <li>
-            Entra en{' '}
+            Entrá en{' '}
             <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">
               developer.spotify.com/dashboard
             </a>{' '}
-            con tu cuenta de Spotify y acepta los términos si es la primera vez.
+            con tu cuenta de Spotify y aceptá los términos si es la primera vez.
             <Screenshot file="spotify-1-dashboard.png" caption="Panel de Spotify for Developers, con el botón Create app" />
           </li>
           <li>
-            Pulsa <strong>Create app</strong>. Completa nombre y descripción (por ejemplo «Copiar a YouTube»). En{' '}
-            <strong>Redirect URIs</strong> pega la Redirect URI de arriba y pulsa <strong>Add</strong>. En «Which API/SDKs
-            are you planning to use?» marca <strong>Web API</strong>. Acepta los términos y pulsa <strong>Save</strong>.
+            Tocá <strong>Create app</strong>. Completá nombre y descripción (por ejemplo «Copiar a YouTube»). En{' '}
+            <strong>Redirect URIs</strong> pegá la Redirect URI de arriba y tocá <strong>Add</strong>. En «Which API/SDKs
+            are you planning to use?» marcá <strong>Web API</strong>. Aceptá los términos y tocá <strong>Save</strong>.
             <Screenshot file="spotify-2-create-app.png" caption="Formulario Create app de Spotify" />
           </li>
           <li>
-            En la página de la app pulsa <strong>Settings</strong> y, en la pestaña <strong>Basic Information</strong>,
-            copia el <strong>Client ID</strong> (32 letras y números). No necesitas el Client secret: no lo pegues en
+            En la página de la app tocá <strong>Settings</strong> y, en la pestaña <strong>Basic Information</strong>,
+            copiá el <strong>Client ID</strong> (32 letras y números). No necesitás el Client secret: no lo pegues en
             ningún lado.
             <Screenshot file="spotify-3-client-id.png" caption="Sección Credentials de la app. El Client ID está tapado en la captura." />
           </li>
           <li>
-            Como dueño de la app ya tienes acceso. Si alguien más va a usar tu Client ID, agrégalo en{' '}
-            <strong>User Management</strong> con su nombre y el correo de su cuenta de Spotify (hasta 5 personas además
-            de ti). Es mejor que cada persona cree su propia app con esta guía.
+            Como dueño de la app ya tenés acceso. Si alguien más va a usar tu Client ID, agregalo en{' '}
+            <strong>User Management</strong> con su nombre y el correo de su cuenta de Spotify (hasta 5 personas además de vos). Es mejor que cada persona cree su propia app con esta guía.
           </li>
         </ol>
         <p className="hint">
-          Spotify solo deja leer las canciones de las playlists que creaste tú. Para copiar una playlist ajena o una de
-          Spotify, crea una playlist propia, agrégale esas canciones y elígela.
+          Spotify solo deja leer las canciones de las playlists que creaste vos. Para copiar una playlist ajena o una de
+          Spotify, creá una playlist propia, agregale esas canciones y elegila.
         </p>
       </section>
 
       <section>
         <h2>Google y YouTube</h2>
-        <p>Usa la misma cuenta de Google que tiene tu canal de YouTube.</p>
+        <p>Usá la misma cuenta de Google que tiene tu canal de YouTube.</p>
         <ol className="instructions">
           <li>
-            Entra en{' '}
+            Entrá en{' '}
             <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">
               Google Cloud Console
             </a>{' '}
-            y crea un proyecto nuevo (por ejemplo «copiar-playlists»). La API de YouTube no cobra: tiene una cuota diaria
+            y creá un proyecto nuevo (por ejemplo «copiar-playlists»). La API de YouTube no cobra: tiene una cuota diaria
             gratuita.
             <Screenshot file="google-1-new-project.png" caption="Pantalla Proyecto nuevo en Google Cloud Console" />
           </li>
           <li>
-            Con el proyecto elegido, ve a <strong>APIs y servicios → Biblioteca</strong>, busca{' '}
-            <strong>YouTube Data API v3</strong> y pulsa <strong>Habilitar</strong>.
+            Con el proyecto elegido, andá a <strong>APIs y servicios → Biblioteca</strong>, buscá{' '}
+            <strong>YouTube Data API v3</strong> y tocá <strong>Habilitar</strong>.
             <Screenshot file="google-2-enable-api.png" caption="YouTube Data API v3 en la biblioteca, con el botón Habilitar" />
           </li>
           <li>
-            Ve a <strong>Google Auth Platform</strong> (en algunos menús figura como «Pantalla de consentimiento de
-            OAuth») y pulsa <strong>Comenzar</strong>. El asistente tiene cuatro pasos: en{' '}
-            <strong>Información de la app</strong> escribe un nombre y elige tu correo de asistencia; en{' '}
-            <strong>Público</strong> elige <strong>Usuarios externos</strong>; en <strong>Información de contacto</strong>{' '}
-            escribe tu correo; en <strong>Finalizar</strong> acepta la política de datos. Después pulsa{' '}
+            Andá a <strong>Google Auth Platform</strong> (en algunos menús figura como «Pantalla de consentimiento de
+            OAuth») y tocá <strong>Comenzar</strong>. El asistente tiene cuatro pasos: en{' '}
+            <strong>Información de la app</strong> escribí un nombre y elegí tu correo de asistencia; en{' '}
+            <strong>Público</strong> elegí <strong>Usuarios externos</strong>; en <strong>Información de contacto</strong>{' '}
+            escribí tu correo; en <strong>Finalizar</strong> aceptá la política de datos. Después tocá{' '}
             <strong>Crear</strong>.
             <Screenshot file="google-3-auth-platform.png" caption="Paso Público del asistente, con Usuarios externos elegido" />
           </li>
           <li>
-            En <strong>Público</strong>, deja el estado de publicación en <strong>Prueba</strong> y, en{' '}
-            <strong>Usuarios de prueba</strong>, pulsa <strong>Add users</strong> y agrega tu correo de Google. Solo los
+            En <strong>Público</strong>, dejá el estado de publicación en <strong>Prueba</strong> y, en{' '}
+            <strong>Usuarios de prueba</strong>, tocá <strong>Add users</strong> y agregá tu correo de Google. Solo los
             usuarios de prueba pueden conectar la app.
             <Screenshot file="google-4-test-users.png" caption="Sección Público con tu correo en Usuarios de prueba" />
           </li>
           <li>
-            En <strong>Clientes</strong>, pulsa <strong>Crear cliente</strong> y elige el tipo{' '}
-            <strong>Aplicación web</strong>. En <strong>Orígenes autorizados de JavaScript</strong> agrega el origen de
-            arriba. No hace falta agregar URIs de redireccionamiento. Pulsa <strong>Crear</strong>.
+            En <strong>Clientes</strong>, tocá <strong>Crear cliente</strong> y elegí el tipo{' '}
+            <strong>Aplicación web</strong>. En <strong>Orígenes autorizados de JavaScript</strong> agregá el origen de
+            arriba. No hace falta agregar URIs de redireccionamiento. Tocá <strong>Crear</strong>.
             <Screenshot file="google-5-create-client.png" caption="Formulario Crear ID de cliente de OAuth, de tipo Aplicación web. El origen está tapado en la captura." />
           </li>
           <li>
-            En el aviso «Se creó el cliente de OAuth», copia el <strong>ID de cliente</strong> (termina en
+            En el aviso «Se creó el cliente de OAuth», copiá el <strong>ID de cliente</strong> (termina en
             .apps.googleusercontent.com). El secreto del cliente no se usa: no lo pegues en ningún lado.
             <Screenshot file="google-6-client-created.png" caption="Aviso Se creó el cliente de OAuth. El ID de cliente está tapado en la captura." />
           </li>
         </ol>
         <p>
           Al conectar YouTube, Google mostrará «Google no ha verificado esta aplicación». Es esperable: la app es tuya, está en modo de
-          prueba y Google no la revisó. Pulsa <strong>Continuar</strong> y acepta el permiso para administrar tu cuenta de
+          prueba y Google no la revisó. Tocá <strong>Continuar</strong> y aceptá el permiso para administrar tu cuenta de
           YouTube (<code>{YOUTUBE_SCOPE}</code>), que hace falta para crear la playlist y agregarle videos.
         </p>
         <Screenshot file="google-7-unverified-warning.png" caption="Aviso Google no ha verificado esta aplicación, con el enlace Continuar" />
@@ -148,7 +147,7 @@ export function GuidePage() {
       <section>
         <h2>Último paso</h2>
         <p>
-          Abre <InternalLink to={routePath.copy}>Pasar a YouTube</InternalLink>, pega los dos Client IDs y pulsa
+          Abrí <InternalLink to={routePath.copy}>Pasar a YouTube</InternalLink>, pegá los dos Client IDs y tocá
           «Guardar y seguir». Quedan guardados solo en este navegador.
         </p>
         <h3>Si algo falla</h3>
@@ -163,7 +162,7 @@ export function GuidePage() {
           </li>
           <li>«Error 403: access_denied» en Google: tu correo no está en Usuarios de prueba.</li>
           <li>
-            Spotify responde que el usuario no está registrado: agrega el correo de esa cuenta en User Management.
+            Spotify responde que el usuario no está registrado: agregá el correo de esa cuenta en User Management.
           </li>
         </ul>
       </section>
