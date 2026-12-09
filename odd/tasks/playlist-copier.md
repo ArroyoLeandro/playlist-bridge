@@ -1,0 +1,149 @@
+# Feature: playlist-copier
+
+Objective: static, bring-your-own-credentials web tool that copies a Spotify playlist into a new YouTube playlist, entirely in the browser.
+Branch: `feat/playlist-copier` · Delivery strategy: `ask-on-risk` · Test runner: Vitest (`npm test`) · Forecast: ~3,000 authored lines (over 400: chain strategy asked only when the owner publishes).
+
+## Specs
+
+Project name `playlist-bridge`, license MIT (owner confirmed 2026-12-09, L2).
+
+- **S1 Static only.** "Vercel serves HTML/JS/CSS. No API routes, serverless functions, edge functions, database, or backend of any kind." Check: `npm run build` produces static files only; no `api/` dir.
+- **S2 BYO credentials.** "Each user creates their own Spotify app and their own Google Cloud project, and pastes their own Client IDs into the site. The site never ships with my Client IDs." Check: grep build output for client IDs; form inputs validated for format.
+- **S3 Browser-only storage.** "Access tokens live in `sessionStorage`. Client IDs, progress, and cached search results live in `localStorage`. Provide a visible "Delete all my data" button that clears both."
+- **S4 No third-party scripts** "except Google Identity Services (`https://accounts.google.com/gsi/client`). No analytics, no trackers, no external fonts or CDNs."
+- **S5 CSP** in `vercel.json`: "`connect-src` limited to the Spotify and Google endpoints the app calls; `script-src` limited to `'self'` and the GIS script."
+- **S6 Open source.** Header link "Código abierto · Ver en GitHub" to the repo.
+- **S7 Spotify.** PKCE, no secret; Redirect URI exact match `https://<domain>/callback`; on `429` wait `Retry-After` and retry automatically; "Show the user a clear message for any playlist the API refuses." Endpoints/scopes per the Feb 2026 migration guide (verified in Log).
+- **S8 YouTube.** GIS token client, scope `https://www.googleapis.com/auth/youtube`; 10,000 units/day, reset midnight Pacific; costs search 100, playlistItems.insert 50, playlists.insert 50, playlistItems.list 1. "Track it locally and treat a `403` with reason `quotaExceeded` as the source of truth."
+- **S9 Setup guide page** with Spotify and Google steps, screenshot placeholders, "the exact values to paste (origin, redirect URI) generated from `window.location`, with copy buttons", explains the "unverified app" warning.
+- **S10 Credentials form**: two inputs, validated for format, saved to `localStorage`.
+- **S11 Connect** Spotify / YouTube buttons, "each showing connected/expired state".
+- **S12 Pick a playlist**: name, track count, cover.
+- **S13 Preview**: "track count, units required, estimated days at 10,000/day, units left today on this device, and the YouTube playlist name (default: same as Spotify) and privacy (default: private)."
+- **S14 Transfer**: create playlist once and store its ID; per track search `"<artist> - <title>"` with `type=video`, insert best match. Matching: "prefer results whose channel ends in "- Topic" or whose title contains "official audio" / "official video"; penalize "live", "cover", "karaoke", "remix", "sped up" unless the Spotify title contains the same word. Mark each match as confident or "to review"." Live progress: current track, done / total, units spent today.
+- **S15 Quota exhausted**: stop cleanly, save progress, message "Llegaste al límite diario de YouTube. Podés seguir mañana desde las HH:MM." (reset converted to local time).
+- **S16 Resume**: next pending track; "Never insert the same track twice. Cache search results so a resumed run does not pay for the same search again. If local state is lost, reconcile against the YouTube playlist with `playlistItems.list` (1 unit per page)."
+- **S17 Report**: not found + "to review", each with link to chosen video and to a manual YouTube search; export CSV.
+- **S18 Privacy section**: what is stored, where, how long, what is sent and to whom, how to delete, link to the CSP in the repo.
+- **S19 Stack**: Vite + React + TypeScript, Vitest; ports: source, target, quota tracker, progress store; Spotify and YouTube are adapters.
+- **S20 Tests written first**: "match scoring, quota accounting including the Pacific-midnight reset, resume without duplicates, search-cache reuse, `quotaExceeded` handling, `Retry-After` handling."
+- **S21 Deliverables**: `npm run dev` / `npm run build` with no env vars; `vercel.json` with CSP and security headers; README (what, why BYO, privacy summary, guide link, local dev, deploy steps).
+- **S22 Language**: UI copy neutral Spanish; code, comments, commits English, Conventional Commits.
+- **S23 Owner-only actions**: do NOT create the GitHub repo, push, or deploy.
+
+Test seams (from S19/S20): `scoreCandidates` (match), `QuotaTracker` (quota), `fetchWithRetry` (HTTP), `runTransfer` with fake ports (resume, cache, quotaExceeded, reconcile).
+
+## Tasks
+
+| ID | Specs | Route | Status | Evidence |
+|----|-------|-------|--------|----------|
+| T1 Scaffold Vite/React/TS/Vitest, LICENSE | S19, S21 | inline | pending | |
+| T2 Match scoring | S14, S20 | inline | pending | |
+| T3 Quota tracker + Pacific reset | S8, S15, S20 | inline | pending | |
+| T4 HTTP retry (Retry-After) + YouTube error mapping | S7, S8, S20 | inline | pending | |
+| T5 Transfer engine (resume, no dupes, cache, quota stop, reconcile) | S14-S16, S20 | inline | pending | |
+| T6 Spotify adapter (PKCE + source port) | S7, S12 | inline | pending | |
+| T7 YouTube adapter (GIS + target port) | S8, S11 | inline | pending | |
+| T8 Browser stores + delete all | S3 | inline | pending | |
+| T9 UI flow (credentials, connect, pick, preview, transfer, report/CSV) | S10-S17 | inline | pending | |
+| T10 Setup guide + privacy pages | S9, S18 | inline | pending | |
+| T11 vercel.json CSP/headers + README | S5, S6, S21 | inline | pending | |
+| T12 Final verification (tests, build, CSP, network check) | all | inline | pending | |
+
+Route evidence: no Writer trigger reason (units are sequential and share the domain core); parent writes inline.
+
+## Log
+
+- **L1** (2026-12-09) Original request, verbatim:
+
+> # Build: Spotify → YouTube playlist copier (static, bring-your-own-credentials)
+>
+> ## Goal
+>
+> A free web tool, hosted on Vercel, that copies a Spotify playlist into a new YouTube playlist. Anyone can use it: me, my friends, strangers. It must cost me nothing beyond free hosting, and no user data may pass through any server I control. Typical playlist size: ~320 tracks.
+>
+> ## Hard constraints
+>
+> These define the product. Every design decision must respect them.
+>
+> 1. **Static site only.** Vercel serves HTML/JS/CSS. No API routes, serverless functions, edge functions, database, or backend of any kind.
+> 2. **Bring your own credentials (BYO).** Each user creates their own Spotify app and their own Google Cloud project, and pastes their own Client IDs into the site. The site never ships with my Client IDs. Reason: both platforms charge quota and user limits to the app owner, not to the person who logs in (see Platform facts).
+> 3. **Everything stays in the user's browser.** Requests go browser → Spotify / Google directly. Access tokens live in `sessionStorage`. Client IDs, progress, and cached search results live in `localStorage`. Provide a visible "Delete all my data" button that clears both.
+> 4. **No third-party scripts** except Google Identity Services (`https://accounts.google.com/gsi/client`). No analytics, no trackers, no external fonts or CDNs.
+> 5. **Enforce it with a Content Security Policy** in `vercel.json`: `connect-src` limited to the Spotify and Google endpoints the app calls; `script-src` limited to `'self'` and the GIS script. The CSP is the technical proof of the privacy claim, so keep it as tight as the app allows.
+> 6. **Open source.** Public GitHub repo. Vercel deploys from that repo, so every deployed version maps to a public commit. The site header has a visible "Código abierto · Ver en GitHub" link to the repo.
+>
+> ## Platform facts (verified December 2026; re-check before relying on them)
+>
+> ### Spotify
+> - Development Mode (since Feb 2026): the app owner needs **Spotify Premium**, max **5 authorized users per Client ID**, reduced endpoint set. Quota is counted per developer account (since Jul 2026). Opening an app to the public requires partner approval, which is out of reach, hence BYO.
+> - Auth: **Authorization Code with PKCE**, no client secret. The user must register the site URL (exact match, e.g. `https://<domain>/callback`) as a Redirect URI in their Spotify app.
+> - Rate limits: on `429`, wait for the `Retry-After` header and retry automatically. There is no daily unit budget.
+> - **Before coding**, read the February 2026 migration guide and confirm (a) the current endpoint and scopes for listing the user's playlists and reading playlist items, and (b) which playlists a Development Mode app may read (own, followed, public). Show the user a clear message for any playlist the API refuses.
+> - Sources: https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security · https://developer.spotify.com/blog/2026-07-23-web-api-quota-updates · https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide · https://developer.spotify.com/documentation/web-api/concepts/quota-modes
+>
+> ### YouTube Data API v3
+> - Quota is **per Google Cloud project** (per Client ID): **10,000 units/day**, reset at **midnight Pacific Time**.
+> - Costs: `search.list` = 100, `playlistItems.insert` = 50, `playlists.insert` = 50, `playlistItems.list` = 1. One track ≈ 150 units → ~65 tracks/day → a 320-track playlist takes ~5 days.
+> - The API does not report remaining quota. Track it locally and treat a `403` with reason `quotaExceeded` as the source of truth.
+> - Auth: Google Identity Services **token client** (browser OAuth), scope `https://www.googleapis.com/auth/youtube`. The user must add the site origin to "Authorized JavaScript origins" in their OAuth client.
+> - The user's OAuth consent screen stays in "Testing" with themselves as a test user, so Google shows an "unverified app" warning. That is expected; the guide must explain it.
+> - `ytmusicapi` and YouTube Music's internal API are unusable here: they are unofficial and blocked by CORS in the browser, and a proxy would break constraint 3.
+> - Source: https://developers.google.com/youtube/v3/determine_quota_cost
+>
+> ## User flow
+>
+> 1. **Setup guide** (its own page, linked from the home page). Step-by-step instructions for:
+>    - Spotify: create an app at developer.spotify.com, add the Redirect URI, copy the Client ID, note the Premium requirement.
+>    - Google: create a project, enable YouTube Data API v3, configure the OAuth consent screen (External, Testing, add yourself as test user), create an OAuth Client ID of type "Web application" with the site origin authorized, copy the Client ID.
+>    - Leave clearly marked placeholders where screenshots go; I will add them. Show the exact values to paste (origin, redirect URI) generated from `window.location`, with copy buttons.
+> 2. **Credentials form**: two inputs, validated for format, saved to `localStorage`.
+> 3. **Connect Spotify** and **Connect YouTube** buttons, each showing connected/expired state.
+> 4. **Pick a playlist** from the user's Spotify playlists (name, track count, cover).
+> 5. **Preview**: track count, units required, estimated days at 10,000/day, units left today on this device, and the YouTube playlist name (default: same as Spotify) and privacy (default: private).
+> 6. **Transfer**:
+>    - Create the YouTube playlist once and store its ID.
+>    - For each track: search `"<artist> - <title>"` with `type=video`, then insert the best match.
+>    - Matching: prefer results whose channel ends in "- Topic" or whose title contains "official audio" / "official video"; penalize "live", "cover", "karaoke", "remix", "sped up" unless the Spotify title contains the same word. Mark each match as confident or "to review".
+>    - Live progress: current track, done / total, units spent today.
+> 7. **Quota exhausted**: stop cleanly, save progress, and show when the quota resets converted to the user's local time ("Llegaste al límite diario de YouTube. Podés seguir mañana desde las HH:MM.").
+> 8. **Resume**: continue from the next pending track. Never insert the same track twice. Cache search results so a resumed run does not pay for the same search again. If local state is lost, reconcile against the YouTube playlist with `playlistItems.list` (1 unit per page).
+> 9. **Report**: tracks not found and matches marked "to review", each with a link to the chosen video and to a manual YouTube search. Export as CSV.
+>
+> ## Privacy section
+>
+> A short page or section, written plainly: what is stored, where (which browser storage), for how long, what is sent and to whom (only Spotify and Google), how to delete everything, and a link to the CSP in the repo.
+>
+> ## Stack and structure
+>
+> - Vite + React + TypeScript, built to static files. Vitest for tests.
+> - Keep the platform APIs behind ports so the core logic can be tested with fakes: a source port (read playlists and tracks), a target port (create playlist, search, insert), a quota tracker, and a progress store. Spotify and YouTube are adapters.
+> - Tests (written first for each rule): match scoring, quota accounting including the Pacific-midnight reset, resume without duplicates, search-cache reuse, `quotaExceeded` handling, `Retry-After` handling.
+> - UI copy in Spanish (neutral). Code, comments, and commit messages in English, Conventional Commits.
+>
+> ## Deliverables
+>
+> - Working app, runnable locally (`npm run dev`) and buildable (`npm run build`) with no environment variables.
+> - `vercel.json` with the CSP and security headers.
+> - README: what it does, why each user brings their own credentials, privacy summary, setup guide link, local development, deploy steps.
+> - Header link to the GitHub repo.
+>
+> ## Ask the owner before
+>
+> - Choosing the project name and the license.
+> - Creating the GitHub repo, pushing, or deploying to Vercel. I do those or confirm them myself.
+>
+> ## Out of scope
+>
+> Other platforms, YouTube → Spotify, automatic sync, user accounts, any server-side component.
+>
+> ## Done when
+>
+> - Every hard constraint holds; the built site makes network requests only to Spotify and Google (check in DevTools with a real run).
+> - A 320-track playlist can be copied across several days with no duplicates and no repeated searches.
+> - All listed tests pass.
+> - A person who has never seen the project can finish the setup guide without asking anything.
+
+- **L2** (2026-12-09) Owner asked to reply in Spanish always. Owner confirmed name `playlist-bridge` + MIT ("si").
+- **L3** Platform-fact research launched (read-only agent) before adapter work; core tasks T2-T5 don't depend on it.
+- Next: T1 scaffold.
